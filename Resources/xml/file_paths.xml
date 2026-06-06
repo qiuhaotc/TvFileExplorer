@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- FileProvider 文件访问路径配置 -->
+<paths xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- 外部存储根目录 (/storage/emulated/0) -->
+    <external-path name="external" path="." />
+    <!-- 外部存储文件目录 -->
+    <external-files-path name="external_files" path="." />
+    <!-- 内部存储文件 -->
+    <files-path name="internal_files" path="." />
+    <!-- 缓存目录 -->
+    <cache-path name="cache" path="." />
+    <!-- 根路径：覆盖 USB 驱动器等挂载点 (/storage/XXXX-XXXX, /mnt/media_rw 等) -->
+    <root-path name="root" path="." />
+</paths>

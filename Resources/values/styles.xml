@@ -1,0 +1,136 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 基础 TV 主题 — 使用 DayNight 变体以支持亮/暗切换 -->
+    <style name="Theme.TvFileExplorer" parent="Theme.AppCompat.DayNight.NoActionBar">
+        <item name="android:windowBackground">@color/tv_background</item>
+        <item name="android:colorBackground">@color/tv_background</item>
+        <item name="android:textColorPrimary">@color/tv_text_primary</item>
+        <item name="android:textColorSecondary">@color/tv_text_secondary</item>
+        <item name="android:textColorHint">@color/tv_text_secondary</item>
+        <item name="android:editTextColor">@color/tv_text_primary</item>
+        <item name="colorPrimary">@color/tv_focus_highlight</item>
+        <item name="colorPrimaryDark">@color/tv_background</item>
+        <item name="colorAccent">@color/tv_focus_highlight</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:windowFullscreen">true</item>
+        <!-- 自定义颜色属性 -->
+        <item name="tvColorSurface">@color/tv_surface</item>
+        <item name="tvColorCardBg">@color/tv_card_bg</item>
+        <item name="tvColorDivider">@color/tv_divider</item>
+        <!-- AlertDialog 跟随主题 -->
+        <item name="alertDialogTheme">@style/TvAlertDialog</item>
+        <item name="android:alertDialogTheme">@style/TvAlertDialog</item>
+    </style>
+
+    <!-- AlertDialog 主题（亮色） -->
+    <style name="TvAlertDialog" parent="Theme.AppCompat.Light.Dialog.Alert">
+        <item name="android:textColorPrimary">@color/tv_text_primary</item>
+        <item name="android:textColorSecondary">@color/tv_text_secondary</item>
+        <item name="android:textColor">@color/tv_text_primary</item>
+        <item name="android:background">@color/tv_card_bg</item>
+        <item name="colorAccent">@color/tv_focus_highlight</item>
+    </style>
+
+    <!-- Spinner 下拉项布局 -->
+    <style name="TvSpinnerItem" parent="Widget.AppCompat.TextView.SpinnerItem">
+        <item name="android:textSize">@dimen/tv_text_size</item>
+        <item name="android:textColor">?android:attr/textColorPrimary</item>
+        <item name="android:padding">12dp</item>
+        <item name="android:background">?attr/selectableItemBackground</item>
+    </style>
+
+    <style name="TvSpinnerDropdownItem" parent="Widget.AppCompat.DropDownItem.Spinner">
+        <item name="android:textSize">@dimen/tv_text_size</item>
+        <item name="android:textColor">?android:attr/textColorPrimary</item>
+        <item name="android:background">?attr/tvColorCardBg</item>
+        <item name="android:padding">12dp</item>
+    </style>
+
+    <!-- TV 标签文字样式 -->
+    <style name="TvLabel" parent="Widget.AppCompat.TextView">
+        <item name="android:textSize">@dimen/tv_text_size</item>
+        <item name="android:textColor">?android:attr/textColorPrimary</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+    </style>
+
+    <!-- TV 小标签文字样式 -->
+    <style name="TvLabel.Small">
+        <item name="android:textSize">@dimen/tv_text_size_small</item>
+        <item name="android:textColor">?android:attr/textColorSecondary</item>
+    </style>
+
+    <!-- TV 标题文字样式 -->
+    <style name="TvLabel.Title">
+        <item name="android:textSize">@dimen/tv_text_size_title</item>
+        <item name="android:textColor">?android:attr/textColorPrimary</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+    </style>
+
+    <!-- TV 按钮样式 -->
+    <style name="TvButton" parent="Widget.AppCompat.Button">
+        <item name="android:minHeight">@dimen/tv_button_height</item>
+        <item name="android:minWidth">@dimen/tv_button_min_width</item>
+        <item name="android:textSize">18sp</item>
+        <item name="android:paddingLeft">16dp</item>
+        <item name="android:paddingRight">16dp</item>
+        <item name="android:textColor">?android:attr/textColorPrimary</item>
+        <item name="android:background">@drawable/selector_button</item>
+    </style>
+
+    <!-- TV 卡片容器样式 -->
+    <style name="TvCard">
+        <item name="android:background">@drawable/selector_focus_border</item>
+        <item name="android:focusable">true</item>
+        <item name="android:clickable">true</item>
+        <item name="android:padding">@dimen/tv_card_padding</item>
+    </style>
+
+    <!-- ===== 暗色主题（显式切换，不依赖 values-night） ===== -->
+    <style name="Theme.TvFileExplorer.Dark" parent="Theme.AppCompat.DayNight.NoActionBar">
+        <item name="android:windowBackground">@color/tv_background_dark</item>
+        <item name="android:colorBackground">@color/tv_background_dark</item>
+        <item name="android:textColorPrimary">@color/tv_text_primary_dark</item>
+        <item name="android:textColorSecondary">@color/tv_text_secondary_dark</item>
+        <item name="android:textColorHint">@color/tv_text_secondary_dark</item>
+        <item name="android:editTextColor">@color/tv_text_primary_dark</item>
+        <item name="colorPrimary">@color/tv_focus_highlight</item>
+        <item name="colorPrimaryDark">@color/tv_background_dark</item>
+        <item name="colorAccent">@color/tv_focus_highlight</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:windowFullscreen">true</item>
+        <!-- 自定义颜色属性 -->
+        <item name="tvColorSurface">@color/tv_surface_dark</item>
+        <item name="tvColorCardBg">@color/tv_card_bg_dark</item>
+        <item name="tvColorDivider">@color/tv_divider_dark</item>
+        <!-- 暗色 AlertDialog -->
+        <item name="alertDialogTheme">@style/TvAlertDialog.Dark</item>
+        <item name="android:alertDialogTheme">@style/TvAlertDialog.Dark</item>
+    </style>
+
+    <!-- AlertDialog 主题（暗色） -->
+    <style name="TvAlertDialog.Dark" parent="Theme.AppCompat.Dialog.Alert">
+        <item name="android:textColorPrimary">@color/tv_text_primary_dark</item>
+        <item name="android:textColorSecondary">@color/tv_text_secondary_dark</item>
+        <item name="android:textColor">@color/tv_text_primary_dark</item>
+        <item name="android:background">@color/tv_card_bg_dark</item>
+        <item name="colorAccent">@color/tv_focus_highlight</item>
+        <item name="android:windowBackground">@color/tv_card_bg_dark</item>
+    </style>
+
+    <!-- 暗色主题下的文字和按钮样式 -->
+    <style name="TvLabel.Dark" parent="Widget.AppCompat.TextView">
+        <item name="android:textSize">@dimen/tv_text_size</item>
+        <item name="android:textColor">@color/tv_text_primary_dark</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+    </style>
+
+    <style name="TvButton.Dark" parent="Widget.AppCompat.Button">
+        <item name="android:minHeight">@dimen/tv_button_height</item>
+        <item name="android:minWidth">@dimen/tv_button_min_width</item>
+        <item name="android:textSize">18sp</item>
+        <item name="android:paddingLeft">16dp</item>
+        <item name="android:paddingRight">16dp</item>
+        <item name="android:textColor">@color/tv_text_primary_dark</item>
+        <item name="android:background">@drawable/selector_button</item>
+    </style>
+</resources>

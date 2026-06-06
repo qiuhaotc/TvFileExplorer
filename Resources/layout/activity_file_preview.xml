@@ -1,0 +1,210 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 文件预览 Activity 布局 - TV 适配 -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:background="?android:attr/colorBackground"
+    android:keepScreenOn="true">
+
+    <!-- 顶部标题栏 -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/tv_path_bar_height"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:paddingLeft="16dp"
+        android:paddingRight="16dp"
+        android:background="?attr/tvColorSurface">
+
+        <TextView
+            android:id="@+id/previewTitle"
+            style="@style/TvLabel.Title"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="预览" />
+
+        <TextView
+            android:id="@+id/previewCounter"
+            style="@style/TvLabel.Small"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text=""
+            android:paddingRight="16dp" />
+
+        <Button
+            android:id="@+id/btnPreviewAction"
+            style="@style/TvButton"
+            android:layout_width="wrap_content"
+            android:layout_height="match_parent"
+            android:text="操作"
+            android:minWidth="100dp" />
+
+        <Button
+            android:id="@+id/btnPreviewClose"
+            style="@style/TvButton"
+            android:layout_width="wrap_content"
+            android:layout_height="match_parent"
+            android:text="✕"
+            android:minWidth="60dp"
+            android:layout_marginStart="8dp" />
+    </LinearLayout>
+
+    <!-- 主内容区域 -->
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1">
+
+        <!-- 图片预览 -->
+        <ImageView
+            android:id="@+id/previewImage"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:scaleType="fitCenter"
+            android:visibility="gone"
+            android:focusable="true"
+            android:focusableInTouchMode="true"
+            android:adjustViewBounds="true" />
+
+        <!-- 视频占位（点击后用系统播放器打开） -->
+        <LinearLayout
+            android:id="@+id/videoPreviewLayout"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:orientation="vertical"
+            android:gravity="center"
+            android:visibility="gone"
+            android:focusable="true"
+            android:clickable="true">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="🎬"
+                android:textSize="96sp" />
+
+            <TextView
+                style="@style/TvLabel"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="按 OK 播放视频"
+                android:layout_marginTop="16dp" />
+
+            <TextView
+                style="@style/TvLabel.Small"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="将使用系统播放器打开"
+                android:layout_marginTop="8dp" />
+        </LinearLayout>
+
+        <!-- 文本预览 -->
+        <ScrollView
+            android:id="@+id/textPreviewScroll"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:visibility="gone"
+            android:padding="16dp">
+
+            <TextView
+                android:id="@+id/previewText"
+                style="@style/TvLabel.Small"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:fontFamily="monospace"
+                android:textSize="18sp"
+                android:text="" />
+        </ScrollView>
+
+        <!-- APK 信息预览 -->
+        <LinearLayout
+            android:id="@+id/apkPreviewLayout"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:orientation="vertical"
+            android:gravity="center"
+            android:padding="32dp"
+            android:visibility="gone"
+            android:focusable="true"
+            android:clickable="true">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="📦"
+                android:textSize="96sp" />
+
+            <TextView
+                android:id="@+id/apkInfoText"
+                style="@style/TvLabel"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:text=""
+                android:layout_marginTop="16dp" />
+
+            <Button
+                android:id="@+id/btnInstallApk"
+                style="@style/TvButton"
+                android:layout_width="wrap_content"
+                android:layout_height="@dimen/tv_button_height"
+                android:text="⬇ 安装"
+                android:minWidth="200dp"
+                android:layout_marginTop="24dp" />
+        </LinearLayout>
+
+        <!-- 不支持预览 / 通用文件 -->
+        <LinearLayout
+            android:id="@+id/genericPreviewLayout"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:orientation="vertical"
+            android:gravity="center"
+            android:visibility="gone"
+            android:focusable="true"
+            android:clickable="true">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="📄"
+                android:textSize="96sp" />
+
+            <TextView
+                android:id="@+id/genericFileName"
+                style="@style/TvLabel"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text=""
+                android:layout_marginTop="16dp" />
+
+            <TextView
+                id="@+id/genericFileInfo"
+                style="@style/TvLabel.Small"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="按 OK 用系统应用打开"
+                android:layout_marginTop="8dp" />
+        </LinearLayout>
+    </FrameLayout>
+
+    <!-- 底部导航提示 -->
+    <LinearLayout
+        android:id="@+id/previewNavHint"
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/tv_path_bar_height"
+        android:orientation="horizontal"
+        android:gravity="center"
+        android:padding="8dp"
+        android:background="?attr/tvColorSurface">
+
+        <TextView
+            style="@style/TvLabel.Small"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="← → 切换  |  OK 操作  |  BACK 返回" />
+    </LinearLayout>
+
+</LinearLayout>

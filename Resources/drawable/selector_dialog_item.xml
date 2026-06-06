@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 对话框列表项焦点状态选择器 - TV遥控器导航高亮 -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- 焦点状态：亮紫底色 + 白色文字由代码控制 -->
+    <item android:state_focused="true">
+        <shape>
+            <solid android:color="@color/tv_focus_highlight" />
+            <corners android:radius="6dp" />
+        </shape>
+    </item>
+    <!-- 默认状态：透明 -->
+    <item>
+        <shape>
+            <solid android:color="@android:color/transparent" />
+            <corners android:radius="6dp" />
+        </shape>
+    </item>
+</selector>

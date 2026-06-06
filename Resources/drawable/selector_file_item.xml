@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- 焦点状态：亮紫边框背景 -->
+    <item android:state_focused="true">
+        <layer-list>
+            <item>
+                <shape>
+                    <solid android:color="?attr/tvColorCardBg" />
+                    <stroke android:width="@dimen/tv_focus_border_width" android:color="@color/tv_focus_highlight" />
+                    <corners android:radius="@dimen/tv_card_corner_radius" />
+                </shape>
+            </item>
+        </layer-list>
+    </item>
+    <!-- 选中状态 -->
+    <item android:state_selected="true">
+        <layer-list>
+            <item>
+                <shape>
+                    <solid android:color="?attr/tvColorCardBg" />
+                    <stroke android:width="2dp" android:color="@color/tv_success" />
+                    <corners android:radius="@dimen/tv_card_corner_radius" />
+                </shape>
+            </item>
+        </layer-list>
+    </item>
+    <!-- 默认状态 -->
+    <item>
+        <shape>
+            <solid android:color="?attr/tvColorCardBg" />
+            <corners android:radius="@dimen/tv_card_corner_radius" />
+        </shape>
+    </item>
+</selector>

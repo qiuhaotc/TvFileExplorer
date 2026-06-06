@@ -1,13 +1,254 @@
 <?xml version="1.0" encoding="utf-8"?>
-<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<!-- 主文件浏览器布局 - TV 适配（含侧边导航，顶栏操作按钮） -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
-    xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
-    android:layout_height="match_parent">
-    <TextView 
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_centerInParent="true"
-        android:text="@string/app_text"
-    />
-</RelativeLayout>
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:background="?android:attr/colorBackground"
+    android:keepScreenOn="true">
+
+    <!-- 顶部操作栏（菜单、搜索、排序、视图、返回） -->
+    <LinearLayout
+        android:id="@+id/topBar"
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/tv_bottom_bar_height"
+        android:orientation="horizontal"
+        android:gravity="center"
+        android:paddingLeft="6dp"
+        android:paddingRight="6dp"
+        android:paddingTop="4dp"
+        android:paddingBottom="0dp"
+        android:background="?attr/tvColorSurface">
+
+        <Button
+            android:id="@+id/btnBack"
+            style="@style/TvButton"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:text="返回"
+            android:layout_marginEnd="3dp" />
+
+        <Button
+            android:id="@+id/btnMenu"
+            style="@style/TvButton"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:text="菜单"
+            android:layout_marginEnd="3dp" />
+
+        <Button
+            android:id="@+id/btnSearch"
+            style="@style/TvButton"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:text="搜索"
+            android:layout_marginEnd="3dp" />
+
+        <Button
+            android:id="@+id/btnSort"
+            style="@style/TvButton"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:text="排序"
+            android:layout_marginEnd="3dp" />
+
+        <Button
+            android:id="@+id/btnViewMode"
+            style="@style/TvButton"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:text="视图"
+            android:layout_marginEnd="3dp" />
+    </LinearLayout>
+
+    <!-- 路径面包屑栏 -->
+    <HorizontalScrollView
+        android:id="@+id/pathScrollView"
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/tv_path_bar_height"
+        android:scrollbars="none"
+        android:background="?attr/tvColorSurface"
+        android:focusable="false">
+
+        <LinearLayout
+            android:id="@+id/pathBreadcrumbLayout"
+            android:layout_width="wrap_content"
+            android:layout_height="match_parent"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:paddingLeft="12dp"
+            android:paddingRight="12dp" />
+    </HorizontalScrollView>
+
+    <!-- 剪贴板状态栏 (粘贴时显示) -->
+    <LinearLayout
+        android:id="@+id/clipboardBar"
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/tv_path_bar_height"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:paddingLeft="12dp"
+        android:paddingRight="12dp"
+        android:background="@color/tv_focus_highlight"
+        android:visibility="gone"
+        android:focusable="true"
+        android:clickable="true">
+
+        <TextView
+            android:id="@+id/clipboardText"
+            style="@style/TvLabel"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="📋 剪贴板" />
+
+        <Button
+            android:id="@+id/btnPaste"
+            style="@style/TvButton"
+            android:layout_width="wrap_content"
+            android:layout_height="match_parent"
+            android:text="粘贴"
+            android:minWidth="100dp" />
+
+        <Button
+            android:id="@+id/btnClearClipboard"
+            style="@style/TvButton"
+            android:layout_width="wrap_content"
+            android:layout_height="match_parent"
+            android:text="✕"
+            android:minWidth="50dp"
+            android:layout_marginStart="6dp" />
+    </LinearLayout>
+
+    <!-- 主体区域：侧边导航 + 文件列表 -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:orientation="horizontal"
+        android:baselineAligned="false">
+
+        <!-- 侧边导航栏 -->
+        <FrameLayout
+            android:layout_width="@dimen/tv_sidebar_width"
+            android:layout_height="match_parent"
+            android:background="?attr/tvColorSurface">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:orientation="vertical">
+
+                <!-- 快捷入口 -->
+                <TextView
+                    android:id="@+id/sidebarTitle"
+                    style="@style/TvLabel.Small"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="📂 快捷导航"
+                    android:padding="10dp"
+                    android:background="?attr/tvColorCardBg" />
+
+                <!-- 快捷入口列表（自适应高度，超过3项可滚动） -->
+                <androidx.recyclerview.widget.RecyclerView
+                    android:id="@+id/shortcutsRecyclerView"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:minHeight="0dp"
+                    android:padding="4dp"
+                    android:scrollbars="vertical"
+                    android:focusable="true"
+                    android:focusableInTouchMode="true" />
+
+                <!-- 子目录标题 -->
+                <TextView
+                    android:id="@+id/subdirTitle"
+                    style="@style/TvLabel.Small"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="📁 子目录"
+                    android:padding="10dp"
+                    android:background="?attr/tvColorCardBg" />
+
+                <!-- 当前目录子目录列表（填充剩余空间） -->
+                <androidx.recyclerview.widget.RecyclerView
+                    android:id="@+id/subdirRecyclerView"
+                    android:layout_width="match_parent"
+                    android:layout_height="0dp"
+                    android:layout_weight="1"
+                    android:padding="4dp"
+                    android:scrollbars="vertical"
+                    android:focusable="true"
+                    android:focusableInTouchMode="true" />
+            </LinearLayout>
+        </FrameLayout>
+
+        <!-- 分隔线 -->
+        <View
+            android:layout_width="2dp"
+            android:layout_height="match_parent"
+            android:background="?attr/tvColorDivider" />
+
+        <!-- 右侧主内容区 -->
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <!-- 状态信息栏 -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:padding="6dp"
+                android:gravity="center_vertical"
+                android:background="?android:attr/colorBackground">
+
+                <TextView
+                    android:id="@+id/statusText"
+                    style="@style/TvLabel.Small"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="就绪" />
+
+                <TextView
+                    android:id="@+id/freeSpaceText"
+                    style="@style/TvLabel.Small"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text=""
+                    android:paddingRight="8dp" />
+
+                <TextView
+                    android:id="@+id/viewModeIndicator"
+                    style="@style/TvLabel.Small"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="⊞" />
+            </LinearLayout>
+
+            <!-- 文件网格/列表 (RecyclerView) -->
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/fileRecyclerView"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:padding="6dp"
+                android:clipToPadding="false"
+                android:scrollbars="none"
+                android:focusable="true"
+                android:focusableInTouchMode="true"
+                android:descendantFocusability="afterDescendants"
+                android:fadeScrollbars="true" />
+        </LinearLayout>
+    </LinearLayout>
+
+</LinearLayout>

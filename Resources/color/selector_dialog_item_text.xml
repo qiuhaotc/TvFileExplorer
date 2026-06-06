@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 对话框列表项文字颜色状态选择器 - 焦点时白色，默认主题色 -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_focused="true" android:color="#FFFFFF" />
+    <item android:color="?android:attr/textColorPrimary" />
+</selector>

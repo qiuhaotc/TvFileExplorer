@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- TV 亮色主题颜色（默认） -->
+    <color name="tv_background">#F0F0F5</color>
+    <color name="tv_card_bg">#FFFFFF</color>
+    <color name="tv_focus_highlight">#7B2FF7</color>
+    <color name="tv_text_primary">#1A1A2E</color>
+    <color name="tv_text_secondary">#666666</color>
+    <color name="tv_danger">#E84057</color>
+    <color name="tv_success">#00C853</color>
+    <color name="tv_surface">#E8E8EE</color>
+    <color name="tv_divider">#D0D0D8</color>
+    <color name="tv_folder_icon">#F57C00</color>
+    <color name="tv_video_icon">#0277BD</color>
+    <color name="tv_audio_icon">#2E7D32</color>
+    <color name="tv_image_icon">#C2185B</color>
+    <color name="tv_apk_icon">#6A1B9A</color>
+    <color name="tv_doc_icon">#546E7A</color>
+
+    <!-- TV 暗色主题颜色（用于 Theme.TvFileExplorer.Dark） -->
+    <color name="tv_background_dark">#1A1A2E</color>
+    <color name="tv_card_bg_dark">#2D2D44</color>
+    <color name="tv_text_primary_dark">#FFFFFF</color>
+    <color name="tv_text_secondary_dark">#B0B0B0</color>
+    <color name="tv_surface_dark">#252540</color>
+    <color name="tv_divider_dark">#3D3D5C</color>
+</resources>

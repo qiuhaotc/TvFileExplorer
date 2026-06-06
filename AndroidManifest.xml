@@ -1,6 +1,35 @@
-<?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
-  <application android:allowBackup="true" android:icon="@mipmap/appicon" android:label="@string/app_name" android:roundIcon="@mipmap/appicon_round" android:supportsRtl="true">
-  </application>
-  <uses-permission android:name="android.permission.INTERNET" />
+﻿<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.qiuhaotc.tvfileexplorer" android:versionCode="1" android:versionName="1.0">
+	<!-- TV 特性声明 -->
+	<uses-feature android:name="android.software.leanback" android:required="true" />
+	<uses-feature android:name="android.hardware.touchscreen" android:required="false" />
+	<!-- 文件访问权限 -->
+	<uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />
+	<uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" />
+	<uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" />
+	<!-- Android 13+ 细粒度媒体权限 (降级方案) -->
+	<uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
+	<uses-permission android:name="android.permission.READ_MEDIA_VIDEO" />
+	<uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
+	<!-- 网络权限 -->
+	<uses-permission android:name="android.permission.INTERNET" />
+	<uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+	<uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+	<!-- APK 安装权限 -->
+	<uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+	<uses-permission android:name="android.permission.INSTALL_PACKAGES" />
+	<!-- 前台服务 -->
+	<uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+	<application android:allowBackup="true" android:icon="@mipmap/appicon" android:label="@string/app_name" android:supportsRtl="true" android:theme="@style/Theme.TvFileExplorer" android:name=".MainApplication">
+		<!-- FileProvider - 用于共享文件 URI（APK 安装等） -->
+		<provider android:name="androidx.core.content.FileProvider" android:authorities="${applicationId}.fileprovider" android:exported="false" android:grantUriPermissions="true">
+			<meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/file_paths" />
+		</provider>
+		<!-- 文件预览 Activity -->
+		<activity android:name=".Views.FilePreviewActivity" android:screenOrientation="landscape" android:configChanges="screenSize|orientation|keyboard|keyboardHidden" />
+		<!-- 网络共享 Activity -->
+		<activity android:name=".Views.NetworkShareActivity" android:screenOrientation="landscape" android:configChanges="screenSize|orientation|keyboard|keyboardHidden" />
+		<!-- 设置 Activity -->
+		<activity android:name=".Views.SettingsActivity" android:screenOrientation="landscape" android:configChanges="screenSize|orientation|keyboard|keyboardHidden" />
+	</application>
 </manifest>

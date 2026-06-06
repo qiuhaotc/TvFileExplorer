@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 对话框菜单列表项布局 - TV 遥控器导航适配 -->
+<!-- 使用 selector_dialog_item 作为背景，确保焦点高亮可见 -->
+<TextView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@android:id/text1"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:minHeight="56dp"
+    android:gravity="center_vertical"
+    android:paddingLeft="20dp"
+    android:paddingRight="20dp"
+    android:paddingTop="14dp"
+    android:paddingBottom="14dp"
+    android:textSize="18sp"
+    android:textColor="@color/selector_dialog_item_text"
+    android:background="@drawable/selector_dialog_item"
+    android:fontFamily="sans-serif-medium" />

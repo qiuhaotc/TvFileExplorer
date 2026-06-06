@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- TV 大屏尺寸适配（适当缩小避免拥挤） -->
+    <dimen name="tv_text_size">16sp</dimen>
+    <dimen name="tv_text_size_small">13sp</dimen>
+    <dimen name="tv_text_size_title">20sp</dimen>
+    <dimen name="tv_button_height">56dp</dimen>
+    <dimen name="tv_button_min_width">140dp</dimen>
+    <dimen name="tv_card_padding">10dp</dimen>
+    <dimen name="tv_card_margin">8dp</dimen>
+    <dimen name="tv_grid_item_size">150dp</dimen>
+    <dimen name="tv_grid_item_icon_size">52dp</dimen>
+    <dimen name="tv_focus_border_width">2dp</dimen>
+    <dimen name="tv_card_corner_radius">8dp</dimen>
+    <dimen name="tv_path_bar_height">48dp</dimen>
+    <dimen name="tv_bottom_bar_height">56dp</dimen>
+    <dimen name="tv_list_item_height">56dp</dimen>
+    <dimen name="tv_sidebar_width">200dp</dimen>
+    <dimen name="tv_sidebar_item_height">48dp</dimen>
+</resources>

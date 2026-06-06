@@ -1,0 +1,286 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 网络共享浏览 Activity 布局 - TV 适配 -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:background="?android:attr/colorBackground"
+    android:keepScreenOn="true">
+
+    <!-- 顶部标题栏 -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/tv_path_bar_height"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:paddingLeft="16dp"
+        android:paddingRight="16dp"
+        android:background="?attr/tvColorSurface">
+
+        <TextView
+            android:id="@+id/networkTitle"
+            style="@style/TvLabel.Title"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="🌐 网络共享" />
+
+        <TextView
+            android:id="@+id/networkStatusText"
+            style="@style/TvLabel.Small"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="未连接"
+            android:paddingRight="16dp" />
+
+        <Button
+            android:id="@+id/btnNetworkClose"
+            style="@style/TvButton"
+            android:layout_width="wrap_content"
+            android:layout_height="match_parent"
+            android:text="✕"
+            android:minWidth="60dp" />
+    </LinearLayout>
+
+    <!-- 连接面板（未连接时显示） -->
+    <LinearLayout
+        android:id="@+id/connectPanel"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="24dp"
+        android:background="?attr/tvColorCardBg"
+        android:layout_margin="16dp"
+        android:visibility="visible">
+
+        <TextView style="@style/TvLabel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="连接到 SMB 服务器"
+            android:layout_marginBottom="16dp" />
+
+        <TextView style="@style/TvLabel.Small"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="⚠️ SMB 网络共享功能开发中，部分功能可能不稳定"
+            android:textColor="#FF9800"
+            android:layout_marginBottom="16dp" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:layout_marginBottom="12dp">
+
+            <TextView style="@style/TvLabel.Small"
+                android:layout_width="120dp"
+                android:layout_height="wrap_content"
+                android:text="主机地址:" />
+            <EditText
+                android:id="@+id/inputHost"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:textSize="22sp"
+                android:hint="192.168.1.100"
+                android:inputType="textUri" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:layout_marginBottom="12dp">
+
+            <TextView style="@style/TvLabel.Small"
+                android:layout_width="120dp"
+                android:layout_height="wrap_content"
+                android:text="共享名称:" />
+            <EditText
+                android:id="@+id/inputShare"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:textSize="22sp"
+                android:hint="shared" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:layout_marginBottom="12dp">
+
+            <TextView style="@style/TvLabel.Small"
+                android:layout_width="120dp"
+                android:layout_height="wrap_content"
+                android:text="用户名:" />
+            <EditText
+                android:id="@+id/inputUsername"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:textSize="22sp"
+                android:text="guest"
+                android:inputType="text" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:layout_marginBottom="16dp">
+
+            <TextView style="@style/TvLabel.Small"
+                android:layout_width="120dp"
+                android:layout_height="wrap_content"
+                android:text="密码:" />
+            <EditText
+                android:id="@+id/inputPassword"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:textSize="22sp"
+                android:inputType="textPassword" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="center">
+
+            <Button
+                android:id="@+id/btnScan"
+                style="@style/TvButton"
+                android:layout_width="0dp"
+                android:layout_height="@dimen/tv_button_height"
+                android:layout_weight="1"
+                android:text="🔍 扫描"
+                android:layout_marginEnd="8dp" />
+
+            <Button
+                android:id="@+id/btnConnect"
+                style="@style/TvButton"
+                android:layout_width="0dp"
+                android:layout_height="@dimen/tv_button_height"
+                android:layout_weight="1"
+                android:text="🔗 连接" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <!-- 远程文件区域（连接后显示） -->
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1">
+
+        <!-- 远程文件列表 -->
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/networkFileRecyclerView"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:padding="8dp"
+            android:clipToPadding="false"
+            android:scrollbars="none"
+            android:focusable="true"
+            android:focusableInTouchMode="true"
+            android:visibility="gone" />
+
+        <!-- 发现的主机列表（扫描结果） -->
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/discoveredHostRecyclerView"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:padding="8dp"
+            android:clipToPadding="false"
+            android:scrollbars="none"
+            android:focusable="true"
+            android:focusableInTouchMode="true"
+            android:visibility="gone" />
+
+        <!-- 空状态 -->
+        <LinearLayout
+            android:id="@+id/emptyNetworkState"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:orientation="vertical"
+            android:gravity="center"
+            android:visibility="visible">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="🌐"
+                android:textSize="72sp" />
+            <TextView style="@style/TvLabel"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="连接网络共享以浏览远程文件"
+                android:layout_marginTop="16dp" />
+            <TextView style="@style/TvLabel.Small"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="支持 SMB1/SMB2/SMB3 协议"
+                android:layout_marginTop="8dp" />
+        </LinearLayout>
+
+        <!-- 加载中 -->
+        <LinearLayout
+            android:id="@+id/networkLoadingState"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:orientation="vertical"
+            android:gravity="center"
+            android:visibility="gone">
+
+            <ProgressBar
+                android:layout_width="64dp"
+                android:layout_height="64dp" />
+            <TextView style="@style/TvLabel"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="连接中..."
+                android:layout_marginTop="16dp" />
+        </LinearLayout>
+    </FrameLayout>
+
+    <!-- 底部操作栏 -->
+    <LinearLayout
+        android:id="@+id/networkBottomBar"
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/tv_bottom_bar_height"
+        android:orientation="horizontal"
+        android:gravity="center"
+        android:padding="8dp"
+        android:background="?attr/tvColorSurface"
+        android:visibility="gone">
+
+        <Button
+            android:id="@+id/btnNetworkMenu"
+            style="@style/TvButton"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:text="📋 操作"
+            android:layout_marginEnd="4dp" />
+
+        <Button
+            android:id="@+id/btnNetworkDownload"
+            style="@style/TvButton"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:text="⬇ 下载"
+            android:layout_marginEnd="4dp" />
+
+        <Button
+            android:id="@+id/btnNetworkDisconnect"
+            style="@style/TvButton"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:text="🔌 断开" />
+    </LinearLayout>
+
+</LinearLayout>

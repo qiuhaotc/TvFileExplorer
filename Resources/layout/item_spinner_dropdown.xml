@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 自定义 Spinner 下拉项布局 - 适配 TV 主题，含焦点高亮 -->
+<TextView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@android:id/text1"
+    style="@style/TvLabel"
+    android:layout_width="match_parent"
+    android:layout_height="@dimen/tv_list_item_height"
+    android:gravity="center_vertical"
+    android:paddingLeft="16dp"
+    android:paddingRight="16dp"
+    android:singleLine="true"
+    android:ellipsize="end"
+    android:textColor="@color/selector_dialog_item_text"
+    android:background="@drawable/selector_dialog_item" />

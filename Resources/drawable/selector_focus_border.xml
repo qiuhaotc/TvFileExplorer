@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- 焦点状态：亮紫边框 -->
+    <item android:state_focused="true">
+        <shape>
+            <solid android:color="?attr/tvColorCardBg" />
+            <stroke android:width="@dimen/tv_focus_border_width" android:color="@color/tv_focus_highlight" />
+            <corners android:radius="@dimen/tv_card_corner_radius" />
+        </shape>
+    </item>
+    <!-- 默认状态：无边框 -->
+    <item>
+        <shape>
+            <solid android:color="?attr/tvColorCardBg" />
+            <corners android:radius="@dimen/tv_card_corner_radius" />
+        </shape>
+    </item>
+</selector>

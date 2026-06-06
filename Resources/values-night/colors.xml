@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- TV 暗色主题颜色 -->
+    <color name="tv_background">#1A1A2E</color>
+    <color name="tv_card_bg">#2D2D44</color>
+    <color name="tv_focus_highlight">#7B2FF7</color>
+    <color name="tv_text_primary">#FFFFFF</color>
+    <color name="tv_text_secondary">#B0B0B0</color>
+    <color name="tv_danger">#E84057</color>
+    <color name="tv_success">#00C853</color>
+    <color name="tv_surface">#252540</color>
+    <color name="tv_divider">#3D3D5C</color>
+    <color name="tv_folder_icon">#FFB74D</color>
+    <color name="tv_video_icon">#4FC3F7</color>
+    <color name="tv_audio_icon">#81C784</color>
+    <color name="tv_image_icon">#F06292</color>
+    <color name="tv_apk_icon">#BA68C8</color>
+    <color name="tv_doc_icon">#90A4AE</color>
+</resources>

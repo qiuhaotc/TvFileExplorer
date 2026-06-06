@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 自定义主题属性，在 Theme.TvFileExplorer 和 Theme.TvFileExplorer.Dark 中分别赋值 -->
+    <attr name="tvColorSurface" format="reference|color" />
+    <attr name="tvColorCardBg" format="reference|color" />
+    <attr name="tvColorDivider" format="reference|color" />
+</resources>
