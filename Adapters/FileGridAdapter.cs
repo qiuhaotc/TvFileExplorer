@@ -270,18 +270,19 @@ public class ListViewHolder : RecyclerView.ViewHolder
         {
             var metaParts = new List<string>(2);
             if (file.LastModified != DateTime.MinValue)
-                metaParts.Add($"修改: {file.LastModified:yyyy-MM-dd HH:mm}");
+                metaParts.Add(LocaleHelper.GetString(Resource.String.meta_modified, file.LastModified.ToString("yyyy-MM-dd HH:mm")));
             if (file.CreatedTime != DateTime.MinValue)
-                metaParts.Add($"创建: {file.CreatedTime:yyyy-MM-dd HH:mm}");
+                metaParts.Add(LocaleHelper.GetString(Resource.String.meta_created, file.CreatedTime.ToString("yyyy-MM-dd HH:mm")));
 
+            var folderLabel = LocaleHelper.GetString(Resource.String.folder);
             _metaView.Text = metaParts.Count > 0
                 ? string.Join("  ·  ", metaParts)
-                : (file.IsDirectory ? "文件夹" : "");
-            _sizeView.Text = file.IsDirectory ? "文件夹" : file.FormattedSize;
+                : (file.IsDirectory ? folderLabel : "");
+            _sizeView.Text = file.IsDirectory ? folderLabel : file.FormattedSize;
         }
         else if (file.IsDirectory)
         {
-            _metaView.Text = "文件夹";
+            _metaView.Text = LocaleHelper.GetString(Resource.String.folder);
             _sizeView.Text = "";
         }
         else

@@ -23,14 +23,14 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:text="🌐 网上邻居 (SMB / FTP)" />
+            android:text="@string/network_title" />
 
         <TextView
             android:id="@+id/networkStatusText"
             style="@style/TvLabel.Small"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="未连接"
+            android:text="@string/network_status_disconnected"
             android:paddingRight="16dp" />
 
         <Button
@@ -38,7 +38,7 @@
             style="@style/TvButton"
             android:layout_width="wrap_content"
             android:layout_height="match_parent"
-            android:text="返回"
+            android:text="@string/btn_back"
             android:minWidth="80dp" />
     </LinearLayout>
 
@@ -76,7 +76,7 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:text="⭐ 已保存 (长按管理)" />
+                    android:text="@string/network_saved_title" />
 
                 <Button
                     android:id="@+id/btnScan"
@@ -84,7 +84,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="44dp"
                     android:minWidth="90dp"
-                    android:text="🔍 扫描" />
+                    android:text="@string/network_btn_scan" />
             </LinearLayout>
 
             <TextView
@@ -92,7 +92,7 @@
                 style="@style/TvLabel.Small"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="暂无已保存配置。\n在右侧输入 SMB 或 FTP 地址连接成功后，将自动记忆并显示在主界面左侧。"
+                android:text="@string/network_empty_saved_hint"
                 android:padding="8dp"
                 android:visibility="visible" />
 
@@ -113,7 +113,7 @@
                 style="@style/TvLabel.Small"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="📡 扫描到的主机 (点击填入)"
+                android:text="@string/network_discovered_title"
                 android:paddingTop="8dp"
                 android:paddingBottom="4dp"
                 android:visibility="gone" />
@@ -153,7 +153,7 @@
                     <TextView style="@style/TvLabel.Small"
                         android:layout_width="110dp"
                         android:layout_height="wrap_content"
-                        android:text="连接协议:" />
+                        android:text="@string/network_label_protocol" />
 
                     <Button
                         android:id="@+id/btnProtocolSmb"
@@ -184,7 +184,7 @@
                     <TextView style="@style/TvLabel.Small"
                         android:layout_width="110dp"
                         android:layout_height="wrap_content"
-                        android:text="显示名称:" />
+                        android:text="@string/network_label_name" />
 
                     <EditText
                         android:id="@+id/inputName"
@@ -192,7 +192,7 @@
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:textSize="18sp"
-                        android:hint="可选，如：客厅NAS"
+                        android:hint="@string/network_hint_name"
                         android:singleLine="true"
                         android:inputType="text" />
                 </LinearLayout>
@@ -208,7 +208,7 @@
                     <TextView style="@style/TvLabel.Small"
                         android:layout_width="110dp"
                         android:layout_height="wrap_content"
-                        android:text="主机地址:" />
+                        android:text="@string/network_label_host" />
 
                     <EditText
                         android:id="@+id/inputHost"
@@ -223,7 +223,7 @@
                     <TextView style="@style/TvLabel.Small"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="端口:"
+                        android:text="@string/network_label_port"
                         android:paddingLeft="8dp"
                         android:paddingRight="4dp" />
 
@@ -251,7 +251,7 @@
                         style="@style/TvLabel.Small"
                         android:layout_width="110dp"
                         android:layout_height="wrap_content"
-                        android:text="共享名称:" />
+                        android:text="@string/network_label_share" />
 
                     <EditText
                         android:id="@+id/inputShare"
@@ -259,7 +259,7 @@
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:textSize="18sp"
-                        android:hint="可留空，自动列出全部共享"
+                        android:hint="@string/network_hint_share"
                         android:singleLine="true" />
                 </LinearLayout>
 
@@ -274,13 +274,13 @@
                     <TextView style="@style/TvLabel.Small"
                         android:layout_width="110dp"
                         android:layout_height="wrap_content"
-                        android:text="匿名登录:" />
+                        android:text="@string/network_label_anonymous" />
 
                     <CheckBox
                         android:id="@+id/checkAnonymous"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="无需账号密码 (Guest / Anonymous)"
+                        android:text="@string/network_checkbox_anonymous"
                         android:textSize="15sp"
                         android:focusable="true"
                         android:focusableInTouchMode="true"
@@ -300,7 +300,7 @@
                     <TextView style="@style/TvLabel.Small"
                         android:layout_width="110dp"
                         android:layout_height="wrap_content"
-                        android:text="用户名:" />
+                        android:text="@string/network_label_username" />
 
                     <EditText
                         android:id="@+id/inputUsername"
@@ -308,7 +308,7 @@
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:textSize="18sp"
-                        android:hint="留空则尝试匿名登录"
+                        android:hint="@string/network_hint_username"
                         android:singleLine="true"
                         android:inputType="text" />
                 </LinearLayout>
@@ -325,7 +325,7 @@
                     <TextView style="@style/TvLabel.Small"
                         android:layout_width="110dp"
                         android:layout_height="wrap_content"
-                        android:text="密码:" />
+                        android:text="@string/network_label_password" />
 
                     <EditText
                         android:id="@+id/inputPassword"
@@ -333,7 +333,7 @@
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:textSize="18sp"
-                        android:hint="无密码可留空"
+                        android:hint="@string/network_hint_password"
                         android:singleLine="true"
                         android:inputType="textPassword" />
                 </LinearLayout>
@@ -351,7 +351,7 @@
                         android:layout_width="0dp"
                         android:layout_height="@dimen/tv_button_height"
                         android:layout_weight="1"
-                        android:text="🔗 测试连接并记住"
+                        android:text="@string/network_btn_connect_save"
                         android:layout_marginEnd="8dp" />
 
                     <Button
@@ -360,7 +360,7 @@
                         android:layout_width="0dp"
                         android:layout_height="@dimen/tv_button_height"
                         android:layout_weight="1"
-                        android:text="🏠 连接并在主界面打开" />
+                        android:text="@string/network_btn_connect_open" />
                 </LinearLayout>
             </LinearLayout>
         </ScrollView>
@@ -406,7 +406,7 @@
                 style="@style/TvLabel"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="当前远程目录为空"
+                android:text="@string/network_empty_remote"
                 android:layout_marginTop="12dp" />
         </LinearLayout>
 
@@ -427,7 +427,7 @@
                 style="@style/TvLabel"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="连接中..."
+                android:text="@string/network_status_connecting"
                 android:layout_marginTop="16dp" />
         </LinearLayout>
     </FrameLayout>
@@ -449,7 +449,7 @@
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_weight="1"
-            android:text="📋 操作"
+            android:text="@string/network_btn_menu"
             android:layout_marginEnd="4dp" />
 
         <Button
@@ -458,7 +458,7 @@
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_weight="1"
-            android:text="⬇ 下载"
+            android:text="@string/network_btn_download"
             android:layout_marginEnd="4dp" />
 
         <Button
@@ -467,7 +467,7 @@
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_weight="1"
-            android:text="🏠 在主界面浏览"
+            android:text="@string/network_btn_open_in_main"
             android:layout_marginEnd="4dp" />
 
         <Button
@@ -476,7 +476,7 @@
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_weight="1"
-            android:text="🔌 断开" />
+            android:text="@string/network_btn_disconnect" />
     </LinearLayout>
 
 </LinearLayout>

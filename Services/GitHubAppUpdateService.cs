@@ -4,6 +4,7 @@ using System.Security.Cryptography;
 using System.Text.Json;
 using Android.Content;
 using Android.Content.PM;
+using TvFileExplorer.Helpers;
 
 namespace TvFileExplorer.Services;
 
@@ -97,17 +98,17 @@ public sealed class GitHubAppUpdateService : IAppUpdateService
 
             if (response.StatusCode == HttpStatusCode.NotFound)
             {
-                return AppUpdateCheckResult.Fail("远端仓库暂无已发布的正式版本");
+                return AppUpdateCheckResult.Fail(LocaleHelper.GetString(Resource.String.update_err_no_release));
             }
 
             if (response.StatusCode == HttpStatusCode.Forbidden)
             {
-                return AppUpdateCheckResult.Fail("GitHub API 请求频率受限，请稍后再试");
+                return AppUpdateCheckResult.Fail(LocaleHelper.GetString(Resource.String.update_err_rate_limit));
             }
 
             if (!response.IsSuccessStatusCode)
             {
-                return AppUpdateCheckResult.Fail($"检查更新失败 (HTTP {(int)response.StatusCode})");
+                return AppUpdateCheckResult.Fail(LocaleHelper.GetString(Resource.String.update_err_http, (int)response.StatusCode));
             }
 
             await using var stream = await response.Content.ReadAsStreamAsync(timeoutCts.Token).ConfigureAwait(false);
@@ -117,7 +118,7 @@ public sealed class GitHubAppUpdateService : IAppUpdateService
             var tagName = GetStringProperty(root, "tag_name");
             if (string.IsNullOrWhiteSpace(tagName))
             {
-                return AppUpdateCheckResult.Fail("远端发布信息缺少版本号");
+                return AppUpdateCheckResult.Fail(LocaleHelper.GetString(Resource.String.update_err_missing_tag));
             }
 
             var releaseName = GetStringProperty(root, "name");
@@ -206,20 +207,20 @@ public sealed class GitHubAppUpdateService : IAppUpdateService
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
-            return AppUpdateCheckResult.Fail("已取消检查更新");
+            return AppUpdateCheckResult.Fail(LocaleHelper.GetString(Resource.String.update_check_cancelled));
         }
         catch (OperationCanceledException)
         {
-            return AppUpdateCheckResult.Fail("检查更新超时，请检查网络连接");
+            return AppUpdateCheckResult.Fail(LocaleHelper.GetString(Resource.String.update_err_timeout));
         }
         catch (HttpRequestException ex)
         {
-            return AppUpdateCheckResult.Fail($"网络连接失败: {ex.Message}");
+            return AppUpdateCheckResult.Fail(LocaleHelper.GetString(Resource.String.update_err_network, ex.Message));
         }
         catch (Exception ex)
         {
             Android.Util.Log.Error("TvFileExplorer", $"检查更新异常: {ex}");
-            return AppUpdateCheckResult.Fail($"检查更新出错: {ex.Message}");
+            return AppUpdateCheckResult.Fail(LocaleHelper.GetString(Resource.String.update_err_generic, ex.Message));
         }
     }
 
@@ -230,7 +231,7 @@ public sealed class GitHubAppUpdateService : IAppUpdateService
     {
         if (updateInfo == null || string.IsNullOrWhiteSpace(updateInfo.DownloadUrl))
         {
-            return AppUpdateDownloadResult.Fail("该版本未提供可下载的 APK 安装包");
+            return AppUpdateDownloadResult.Fail(LocaleHelper.GetString(Resource.String.update_err_no_apk));
         }
 
         var safeFileName = BuildApkFileName(updateInfo);
@@ -274,7 +275,7 @@ public sealed class GitHubAppUpdateService : IAppUpdateService
 
             if (!response.IsSuccessStatusCode)
             {
-                return AppUpdateDownloadResult.Fail($"下载安装包失败 (HTTP {(int)response.StatusCode})");
+                return AppUpdateDownloadResult.Fail(LocaleHelper.GetString(Resource.String.update_err_download_http, (int)response.StatusCode));
             }
 
             var totalBytes = response.Content.Headers.ContentLength ?? updateInfo.AssetSize;
@@ -320,7 +321,7 @@ public sealed class GitHubAppUpdateService : IAppUpdateService
             if (totalBytes > 0 && downloadedBytes != totalBytes)
             {
                 TryDeleteFile(tempPath);
-                return AppUpdateDownloadResult.Fail("安装包下载不完整，请重试");
+                return AppUpdateDownloadResult.Fail(LocaleHelper.GetString(Resource.String.update_err_incomplete));
             }
 
             // 校验 SHA-256（若 release-metadata.json 提供了哈希）
@@ -330,7 +331,7 @@ public sealed class GitHubAppUpdateService : IAppUpdateService
                 if (!actualHash.Equals(updateInfo.ExpectedSha256, StringComparison.OrdinalIgnoreCase))
                 {
                     TryDeleteFile(tempPath);
-                    return AppUpdateDownloadResult.Fail("安装包完整性校验失败 (SHA-256 不匹配)，请重试");
+                    return AppUpdateDownloadResult.Fail(LocaleHelper.GetString(Resource.String.update_err_sha256));
                 }
             }
 
@@ -351,18 +352,18 @@ public sealed class GitHubAppUpdateService : IAppUpdateService
         catch (OperationCanceledException)
         {
             TryDeleteFile(tempPath);
-            return AppUpdateDownloadResult.Fail("已取消下载");
+            return AppUpdateDownloadResult.Fail(LocaleHelper.GetString(Resource.String.update_download_cancelled));
         }
         catch (HttpRequestException ex)
         {
             TryDeleteFile(tempPath);
-            return AppUpdateDownloadResult.Fail($"下载网络错误: {ex.Message}");
+            return AppUpdateDownloadResult.Fail(LocaleHelper.GetString(Resource.String.update_err_download_network, ex.Message));
         }
         catch (Exception ex)
         {
             TryDeleteFile(tempPath);
             Android.Util.Log.Error("TvFileExplorer", $"下载更新包异常: {ex}");
-            return AppUpdateDownloadResult.Fail($"下载失败: {ex.Message}");
+            return AppUpdateDownloadResult.Fail(LocaleHelper.GetString(Resource.String.update_err_download_generic, ex.Message));
         }
     }
 
@@ -383,7 +384,7 @@ public sealed class GitHubAppUpdateService : IAppUpdateService
         var appDownloadDir = _context.GetExternalFilesDir(Android.OS.Environment.DirectoryDownloads)?.AbsolutePath
                              ?? Path.Combine(_context.CacheDir?.AbsolutePath ?? Path.GetTempPath(), "Download");
         Directory.CreateDirectory(appDownloadDir);
-        return (appDownloadDir, "应用 Download 目录");
+        return (appDownloadDir, LocaleHelper.GetString(Resource.String.update_app_download_dir));
     }
 
     private static bool CanWriteToDirectory(string dirPath)

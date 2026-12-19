@@ -43,6 +43,11 @@ public class FilePreviewActivity : Activity
     private TextView? _genericFileName;
     private TextView? _genericFileInfo;
 
+    protected override void AttachBaseContext(Context? @base)
+    {
+        base.AttachBaseContext(@base != null ? LocaleHelper.WrapContext(@base) : @base);
+    }
+
     protected override void OnCreate(Bundle? savedInstanceState)
     {
         SetTheme(MainApplication.GetAppTheme(this));
@@ -150,7 +155,7 @@ public class FilePreviewActivity : Activity
     private async Task LoadImagePreviewAsync(string filePath, string fileName)
     {
         _previewTitle!.Text = $"🖼️ {fileName}";
-        _btnAction!.Text = "系统打开";
+        _btnAction!.Text = GetString(Resource.String.preview_open_system);
 
         if (_previewService == null) return;
 
@@ -210,20 +215,20 @@ public class FilePreviewActivity : Activity
     private void LoadVideoPreview(string fileName)
     {
         _previewTitle!.Text = $"🎬 {fileName}";
-        _btnAction!.Text = "播放";
+        _btnAction!.Text = GetString(Resource.String.preview_play);
         _videoLayout!.Visibility = ViewStates.Visible;
     }
 
     private async Task LoadTextPreviewAsync(string filePath, string fileName)
     {
         _previewTitle!.Text = $"📄 {fileName}";
-        _btnAction!.Text = "系统打开";
+        _btnAction!.Text = GetString(Resource.String.preview_open_system);
 
         if (_previewService != null)
         {
             var content = await _previewService.ReadTextContentAsync(filePath);
             if (_previewText != null)
-                _previewText.Text = content ?? "(无法读取文件内容)";
+                _previewText.Text = content ?? GetString(Resource.String.preview_text_error);
         }
 
         _textScroll!.Visibility = ViewStates.Visible;
@@ -232,9 +237,9 @@ public class FilePreviewActivity : Activity
     private void LoadGenericPreview(string fileName, long fileSize)
     {
         _previewTitle!.Text = $"📄 {fileName}";
-        _btnAction!.Text = "系统打开";
+        _btnAction!.Text = GetString(Resource.String.preview_open_system);
         if (_genericFileName != null) _genericFileName.Text = fileName;
-        if (_genericFileInfo != null) _genericFileInfo.Text = $"大小: {FileSizeConverter.FormatSize(fileSize)}\n按 OK 用系统应用打开";
+        if (_genericFileInfo != null) _genericFileInfo.Text = string.Format(GetString(Resource.String.preview_generic_info), FileSizeConverter.FormatSize(fileSize));
         _genericLayout!.Visibility = ViewStates.Visible;
     }
 

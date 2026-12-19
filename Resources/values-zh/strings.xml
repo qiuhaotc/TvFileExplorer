@@ -1,0 +1,377 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- App -->
+    <string name="app_name">TV文件管理器</string>
+    <string name="app_text">TV文件管理器</string>
+
+    <!-- Common -->
+    <string name="ok">确定</string>
+    <string name="cancel">取消</string>
+    <string name="close">关闭</string>
+    <string name="retry">重试</string>
+    <string name="clear">清除</string>
+    <string name="delete">删除</string>
+    <string name="unknown">未知</string>
+    <string name="loading">加载中...</string>
+    <string name="ready">就绪</string>
+    <string name="empty_folder">空文件夹</string>
+    <string name="no_files">没有文件</string>
+    <string name="folder">文件夹</string>
+
+    <!-- Main Top Bar & Sidebar -->
+    <string name="btn_back">返回</string>
+    <string name="btn_exit">退出</string>
+    <string name="btn_menu">菜单</string>
+    <string name="btn_search">搜索</string>
+    <string name="btn_sort">排序</string>
+    <string name="btn_view">视图</string>
+    <string name="btn_paste">粘贴</string>
+    <string name="view_grid">⊞ 网格</string>
+    <string name="view_list">☰ 列表</string>
+    <string name="sidebar_shortcuts">📂 快捷导航</string>
+    <string name="sidebar_subdirectories">📁 子目录</string>
+    <string name="clipboard_label">📋 剪贴板</string>
+    <string name="clipboard_copy" formatted="false">📋 已复制 {0} 个项目</string>
+    <string name="clipboard_move" formatted="false">📋 已剪切 {0} 个项目</string>
+
+    <!-- Main Menus & Sort -->
+    <string name="menu_title">📋 操作菜单</string>
+    <string name="menu_copy">复制</string>
+    <string name="menu_move">移动</string>
+    <string name="menu_delete">删除</string>
+    <string name="menu_rename">重命名</string>
+    <string name="menu_new_folder">新建文件夹</string>
+    <string name="menu_select_all">全选</string>
+    <string name="menu_multi_select">多选</string>
+    <string name="menu_exit_multi_select">退出多选</string>
+    <string name="menu_paste">粘贴到此</string>
+    <string name="menu_clear_clipboard">清空剪贴板</string>
+    <string name="menu_refresh">刷新</string>
+    <string name="menu_network_share">🌐 网络共享</string>
+    <string name="menu_check_update">🔄 检查更新</string>
+    <string name="menu_settings">⚙️ 设置</string>
+    <string name="menu_sort_name">按名称排序</string>
+    <string name="menu_sort_size">按大小排序</string>
+    <string name="menu_sort_date">按日期排序</string>
+    <string name="menu_sort_type">按类型排序</string>
+    <string name="sort_asc">↑ 升序</string>
+    <string name="sort_desc">↓ 降序</string>
+    <string name="sort_dialog_title" formatted="false">↕ 排序方式 (当前: {0} {1})</string>
+
+    <!-- File Operations Dialogs & Toasts -->
+    <string name="press_back_again_to_exit">再按一次退出应用</string>
+    <string name="confirm_delete">确认删除</string>
+    <string name="confirm_delete_message">确定要删除选中的文件吗？</string>
+    <string name="confirm_delete_single" formatted="false">确定要删除 \"{0}\" 吗？</string>
+    <string name="confirm_delete_batch" formatted="false">确定要删除以下文件？\n\n{0}</string>
+    <string name="confirm_delete_more" formatted="false">\n... 及其他 {0} 个项目</string>
+    <string name="rename_title">重命名</string>
+    <string name="rename_hint">输入新名称</string>
+    <string name="rename_success">重命名成功</string>
+    <string name="rename_failed" formatted="false">重命名失败: {0}</string>
+    <string name="delete_success">已删除</string>
+    <string name="delete_failed" formatted="false">删除失败: {0}</string>
+    <string name="new_folder_title">📁 新建文件夹</string>
+    <string name="new_folder_hint">文件夹名称</string>
+    <string name="folder_created">文件夹创建成功</string>
+    <string name="create_failed" formatted="false">创建失败: {0}</string>
+    <string name="search_title">搜索文件</string>
+    <string name="search_hint">输入关键词</string>
+
+    <!-- Shortcuts & Remote Actions in MainActivity -->
+    <string name="shortcut_open_share">打开此共享</string>
+    <string name="shortcut_manage_shares">管理网络共享</string>
+    <string name="shortcut_remove_share">从主界面移除</string>
+    <string name="shortcut_removed">已移除该网络共享</string>
+    <string name="remote_file_action_message" formatted="false">大小: {0}\n来源: {1} · {2}\n\n请选择操作：</string>
+    <string name="action_download_and_install">⬇ 下载并安装</string>
+    <string name="action_download_and_open">📂 下载并打开</string>
+    <string name="action_download_only">⬇ 仅下载到 Download</string>
+    <string name="action_copy_to_local_clipboard">📋 复制到本地剪贴板</string>
+    <string name="action_delete_remote">🗑️ 删除远程项目</string>
+    <string name="remote_copied_hint">已加入剪贴板，切回本地目录后点击粘贴即可下载</string>
+    <string name="confirm_delete_remote_title">删除远程项目</string>
+    <string name="confirm_delete_remote_message" formatted="false">确定要删除远程 \"{0}\" 吗？此操作不可恢复。</string>
+    <string name="download_starting" formatted="false">开始下载: {0}</string>
+    <string name="downloading_file" formatted="false">正在下载 {0}...</string>
+    <string name="downloading_file_progress" formatted="false">下载 {0}: {1}%</string>
+    <string name="downloaded_to_download" formatted="false">已下载到 Download/{0}</string>
+    <string name="downloaded_status" formatted="false">已下载: {0}</string>
+    <string name="download_failed" formatted="false">下载失败: {0}</string>
+
+    <!-- APK & Permissions -->
+    <string name="selected_file" formatted="false">已选择: {0}</string>
+    <string name="apk_action_message" formatted="false">大小: {0}\n\n请选择操作：</string>
+    <string name="install_apk">安装</string>
+    <string name="action_install">⬇ 安装</string>
+    <string name="action_view_info">📦 查看信息</string>
+    <string name="action_open_with_system">📂 系统打开</string>
+    <string name="apk_parse_failed">无法解析 APK 信息</string>
+    <string name="apk_info_title">📦 APK 信息</string>
+    <string name="apk_info_detail" formatted="false">应用名: {0}\n包名: {1}\n版本: {2} ({3})\n大小: {4}\n权限数量: {5}</string>
+    <string name="install_permission_title">需要安装权限</string>
+    <string name="install_permission_message">请在设置中允许从未知来源安装应用</string>
+    <string name="go_to_settings">去设置</string>
+    <string name="install_starting">开始安装...</string>
+    <string name="install_submitted">安装已提交</string>
+    <string name="install_failed" formatted="false">安装失败: {0}</string>
+    <string name="storage_permission_title">需要文件访问权限</string>
+    <string name="storage_permission_guide">此设备无法通过常规方式授予文件访问权限。\n\n请手动操作：\n1. 打开系统「设置」→「应用」\n2. 找到「TvFileExplorer」\n3. 「权限」→ 开启「所有文件访问」或「文件和媒体」\n\n提示：部分 TV 设备需要在\n「设置」→「应用」→「特殊应用权限」→「所有文件访问」中查找。</string>
+    <string name="open_app_settings">打开应用设置</string>
+    <string name="later">稍后再说</string>
+    <string name="debug_prefix" formatted="false">[调试] {0}</string>
+
+    <!-- Preview Activity -->
+    <string name="preview_title">预览</string>
+    <string name="preview_action">操作</string>
+    <string name="preview_open_system">系统打开</string>
+    <string name="preview_play">播放</string>
+    <string name="no_preview">无法预览此文件</string>
+    <string name="preview_video_hint">按 OK 播放视频</string>
+    <string name="preview_video_subhint">将使用系统播放器打开</string>
+    <string name="preview_generic_hint">按 OK 用系统应用打开</string>
+    <string name="preview_generic_info" formatted="false">大小: {0}\n按 OK 用系统应用打开</string>
+    <string name="preview_text_error">(无法读取文件内容)</string>
+    <string name="preview_text_truncated">\n\n... (内容过长，已截断)</string>
+    <string name="preview_nav_hint">← → 切换  |  OK 操作  |  BACK 返回</string>
+
+    <!-- Settings Activity -->
+    <string name="settings_title">⚙️ 设置</string>
+    <string name="settings_section_browsing">文件浏览</string>
+    <string name="settings_default_sort">默认排序方式</string>
+    <string name="settings_sort_name">按名称</string>
+    <string name="settings_sort_size">按大小</string>
+    <string name="settings_sort_date">按日期</string>
+    <string name="settings_sort_type">按类型</string>
+    <string name="settings_sort_ascending">升序排列</string>
+    <string name="settings_show_hidden">显示隐藏文件</string>
+    <string name="settings_default_grid">默认网格视图</string>
+    <string name="settings_section_appearance">界面与调试</string>
+    <string name="settings_theme_mode">主题模式</string>
+    <string name="settings_theme_light">亮色</string>
+    <string name="settings_theme_dark">暗色</string>
+    <string name="settings_theme_system">跟随系统</string>
+    <string name="settings_language">语言</string>
+    <string name="settings_language_system">跟随系统</string>
+    <string name="settings_language_zh">简体中文</string>
+    <string name="settings_language_en">English</string>
+    <string name="settings_debug_toast">调试信息 (Toast)</string>
+    <string name="settings_section_about">关于</string>
+    <string name="settings_version_label">版本</string>
+    <string name="settings_version_value" formatted="false">版本 {0}</string>
+    <string name="settings_built_with">基于 .NET for Android 构建</string>
+
+    <!-- Network Share Activity -->
+    <string name="network_title">🌐 网上邻居 (SMB / FTP)</string>
+    <string name="network_status_disconnected">未连接</string>
+    <string name="network_status_connecting">连接中...</string>
+    <string name="network_status_connected">已连接</string>
+    <string name="network_saved_title">⭐ 已保存 (长按管理)</string>
+    <string name="network_btn_scan">🔍 扫描</string>
+    <string name="network_empty_saved_hint">暂无已保存配置。\n在右侧输入 SMB 或 FTP 地址连接成功后，将自动记忆并显示在主界面左侧。</string>
+    <string name="network_discovered_title">📡 扫描到的主机 (点击填入)</string>
+    <string name="network_label_protocol">连接协议:</string>
+    <string name="network_label_name">显示名称:</string>
+    <string name="network_hint_name">可选，如：客厅NAS</string>
+    <string name="network_label_host">主机地址:</string>
+    <string name="network_label_port">端口:</string>
+    <string name="network_label_share">共享名称:</string>
+    <string name="network_label_initial_path">初始路径:</string>
+    <string name="network_hint_share">可留空，自动列出全部共享</string>
+    <string name="network_hint_initial_path">可选，如 / 或 /movies</string>
+    <string name="network_label_anonymous">匿名登录:</string>
+    <string name="network_checkbox_anonymous">无需账号密码 (Guest / Anonymous)</string>
+    <string name="network_label_username">用户名:</string>
+    <string name="network_hint_username">留空则尝试匿名登录</string>
+    <string name="network_label_password">密码:</string>
+    <string name="network_hint_password">无密码可留空</string>
+    <string name="network_btn_connect_save">🔗 测试连接并记住</string>
+    <string name="network_btn_connect_open">🏠 连接并在主界面打开</string>
+    <string name="network_empty_remote">当前远程目录为空</string>
+    <string name="network_btn_menu">📋 操作</string>
+    <string name="network_btn_download">⬇ 下载</string>
+    <string name="network_btn_open_in_main">🏠 在主界面浏览</string>
+    <string name="network_btn_disconnect">🔌 断开</string>
+    <string name="network_error_enter_host">请输入主机地址（IP 或主机名）</string>
+    <string name="network_error_invalid_port">端口号无效 (1-65535)</string>
+    <string name="network_scanning">正在扫描局域网 SMB / FTP 主机...</string>
+    <string name="network_scan_found" formatted="false">发现 {0} 个网络服务</string>
+    <string name="network_scan_none">未发现 SMB / FTP 主机，请手动输入 IP</string>
+    <string name="network_scan_failed" formatted="false">扫描失败: {0}</string>
+    <string name="network_port_subtitle" formatted="false">端口 {0}</string>
+    <string name="network_filled_host" formatted="false">已填入 {0} 主机 {1}，请确认账号后点击连接</string>
+    <string name="network_saved_open_main">🏠 在主界面打开</string>
+    <string name="network_saved_connect">🔗 连接并浏览</string>
+    <string name="network_saved_edit">✏️ 编辑配置</string>
+    <string name="network_saved_delete">🗑️ 删除记忆</string>
+    <string name="network_config_deleted">已删除配置</string>
+    <string name="network_connecting_detail" formatted="false">正在连接 {0} {1}:{2}...</string>
+    <string name="network_connected_saved_toast">✅ 连接成功！已记忆并添加到主界面左侧快捷导航</string>
+    <string name="network_connect_failed_default">请检查主机地址、端口、共享名及账号密码</string>
+    <string name="network_connect_failed" formatted="false">连接失败: {0}</string>
+    <string name="network_loading_remote">正在读取远程目录...</string>
+    <string name="network_read_failed" formatted="false">读取失败: {0}</string>
+    <string name="network_load_failed" formatted="false">加载失败: {0}</string>
+    <string name="network_remote_enter_dir">进入目录</string>
+    <string name="network_remote_delete_dir">删除远程目录</string>
+    <string name="network_remote_delete_file">🗑️ 删除远程文件</string>
+    <string name="network_confirm_delete_remote" formatted="false">确定要删除 \"{0}\" 吗？此操作不可恢复。</string>
+    <string name="network_no_downloadable_files">没有可下载的文件</string>
+    <string name="network_downloading_item" formatted="false">下载中... {0}</string>
+    <string name="network_download_batch_done" formatted="false">下载完成: {0}/{1}</string>
+    <string name="network_download_batch_toast" formatted="false">已下载 {0} 个文件到 Download</string>
+    <string name="network_menu_title">远程操作</string>
+    <string name="network_menu_up">⬆️ 返回上级</string>
+    <string name="network_menu_refresh">🔄 刷新</string>
+    <string name="network_menu_new_folder">📁 新建远程文件夹</string>
+    <string name="network_menu_browse_main">🏠 在主界面浏览</string>
+    <string name="network_menu_disconnect">🔌 断开连接</string>
+    <string name="network_new_folder_title">📁 新建远程文件夹</string>
+    <string name="network_created_success">创建成功</string>
+
+    <!-- App Update Dialog & Service -->
+    <string name="update_checking_title">🔄 检查更新</string>
+    <string name="update_checking_message">正在连接 GitHub 检查最新版本...</string>
+    <string name="update_check_cancelled">已取消检查更新</string>
+    <string name="update_check_failed_title">⚠️ 检查更新失败</string>
+    <string name="update_unknown_error">未知错误</string>
+    <string name="update_up_to_date_title">✅ 已是最新版本</string>
+    <string name="update_up_to_date_message" formatted="false">当前版本: v{0}\n最新版本: {1}\n\n当前已是最新版本，无需升级。</string>
+    <string name="update_available_title" formatted="false">🆕 发现新版本 {0}</string>
+    <string name="update_available_message" formatted="false">当前版本: v{0}  →  最新版本: {1}\n安装包大小: {2}\n保存位置: Download/TvFileExplorer-{1}.apk</string>
+    <string name="update_release_notes_header" formatted="false">\n\n更新内容:\n{0}</string>
+    <string name="update_no_apk_notice">\n\n⚠️ 该版本尚未附带可下载的 APK 文件，请稍后再试。</string>
+    <string name="update_btn_download_install">⬇ 下载并安装</string>
+    <string name="update_btn_download_only">仅下载到 Download</string>
+    <string name="update_btn_not_now">暂不更新</string>
+    <string name="update_downloading_title" formatted="false">⬇ 正在下载 {0}</string>
+    <string name="update_downloading_target" formatted="false">正在下载到 Download/TvFileExplorer-{0}.apk ...</string>
+    <string name="update_downloading_connecting">正在连接下载服务器...</string>
+    <string name="update_downloading_progress" formatted="false">{0} / {1} ({2}%)</string>
+    <string name="update_downloading_bytes" formatted="false">已下载 {0}</string>
+    <string name="update_btn_cancel_download">取消下载</string>
+    <string name="update_download_cancelled">已取消下载</string>
+    <string name="update_download_failed_title">⚠️ 下载失败</string>
+    <string name="update_download_failed_default">下载安装包失败</string>
+    <string name="update_download_done_title">✅ 下载完成</string>
+    <string name="update_download_done_reused" formatted="false">本地已存在完整安装包：\n{0}</string>
+    <string name="update_download_done_saved" formatted="false">已成功下载最新版本：\n{0}</string>
+    <string name="update_btn_install_now">立即安装</string>
+    <string name="update_btn_install_later">稍后安装</string>
+    <string name="update_toast_reused" formatted="false">使用已下载安装包: {0}</string>
+    <string name="update_toast_downloaded" formatted="false">已下载到 {0}</string>
+    <string name="update_install_permission_message" formatted="false">更新包已保存到:\n{0}\n\n请在系统设置中允许本应用安装未知来源应用，授权后返回点击「立即安装」或在 Download 目录打开该 APK 即可完成升级。</string>
+    <string name="update_launching_installer">正在启动安装程序...</string>
+    <string name="update_install_failed_title">⚠️ 启动安装失败</string>
+    <string name="update_install_failed_message" formatted="false">{0}\n\n安装包已保存在 {1}，您可以直接在文件管理器中打开安装。</string>
+    <string name="update_err_no_release">远端仓库暂无已发布的正式版本</string>
+    <string name="update_err_rate_limit">GitHub API 请求频率受限，请稍后再试</string>
+    <string name="update_err_http" formatted="false">检查更新失败 (HTTP {0})</string>
+    <string name="update_err_missing_tag">远端发布信息缺少版本号</string>
+    <string name="update_err_timeout">检查更新超时，请检查网络连接</string>
+    <string name="update_err_network" formatted="false">网络连接失败: {0}</string>
+    <string name="update_err_generic" formatted="false">检查更新出错: {0}</string>
+    <string name="update_err_no_apk">该版本未提供可下载的 APK 安装包</string>
+    <string name="update_err_download_http" formatted="false">下载安装包失败 (HTTP {0})</string>
+    <string name="update_err_incomplete">安装包下载不完整，请重试</string>
+    <string name="update_err_sha256">安装包完整性校验失败 (SHA-256 不匹配)，请重试</string>
+    <string name="update_err_download_network" formatted="false">下载网络错误: {0}</string>
+    <string name="update_err_download_generic" formatted="false">下载失败: {0}</string>
+    <string name="update_app_download_dir">应用 Download 目录</string>
+
+    <!-- ViewModels, Adapter & Services -->
+    <string name="items_count" formatted="false">{0} 个项目</string>
+    <string name="free_space" formatted="false">剩余: {0}</string>
+    <string name="reading_share" formatted="false">正在读取 {0}...</string>
+    <string name="connecting_share" formatted="false">正在连接 {0} {1}...</string>
+    <string name="share_config_not_found">未找到该网络共享配置</string>
+    <string name="local_storage">本地存储</string>
+    <string name="internal_storage">内部存储</string>
+    <string name="external_storage">外部存储</string>
+    <string name="smb_share_dir">SMB 共享目录</string>
+    <string name="meta_modified" formatted="false">修改: {0}</string>
+    <string name="meta_created" formatted="false">创建: {0}</string>
+    <string name="pasting">粘贴中...</string>
+    <string name="pasting_progress" formatted="false">粘贴中... ({0}/{1})</string>
+    <string name="paste_done" formatted="false">粘贴完成: {0} 成功</string>
+    <string name="paste_done_with_fail" formatted="false">粘贴完成: {0} 成功, {1} 失败</string>
+    <string name="paste_failed" formatted="false">粘贴失败: {0}</string>
+    <string name="err_remote_folder_copy_unsupported">暂不支持直接复制远程文件夹</string>
+    <string name="err_folder_upload_unsupported">暂不支持直接上传文件夹</string>
+    <string name="err_share_to_share_copy_unsupported">暂不支持网络共享间直接复制</string>
+    <string name="op_copying">复制中...</string>
+    <string name="op_copying_progress" formatted="false">复制中... {0}%</string>
+    <string name="op_copy_done">复制完成</string>
+    <string name="op_copy_failed" formatted="false">复制失败: {0}</string>
+    <string name="op_moving">移动中...</string>
+    <string name="op_move_done">移动完成</string>
+    <string name="op_move_failed" formatted="false">移动失败: {0}</string>
+    <string name="op_deleting">删除中...</string>
+    <string name="op_deleting_progress" formatted="false">删除中... ({0}/{1})</string>
+    <string name="op_delete_done">删除完成</string>
+    <string name="op_deleted_count" formatted="false">已删除 {0}/{1} 个项目</string>
+    <string name="op_renaming">重命名中...</string>
+    <string name="op_rename_done">重命名完成</string>
+    <string name="op_creating_folder">创建文件夹...</string>
+    <string name="op_folder_created">文件夹已创建</string>
+    <string name="err_source_not_found">源文件不存在</string>
+    <string name="err_file_not_found">文件不存在</string>
+    <string name="err_copy_failed">复制失败</string>
+    <string name="err_move_failed">移动失败</string>
+    <string name="err_move_try_copy">移动失败，请尝试复制后删除</string>
+    <string name="err_delete_failed">删除失败</string>
+    <string name="err_target_exists">目标名称已存在</string>
+    <string name="err_rename_failed">重命名失败</string>
+    <string name="err_folder_exists">文件夹已存在</string>
+    <string name="err_create_folder_failed">创建文件夹失败</string>
+    <string name="err_apk_not_found">APK 文件不存在</string>
+    <string name="err_apk_uri_failed">无法为 APK 文件创建 content URI</string>
+    <string name="vm_scanning">扫描中...</string>
+    <string name="vm_found_hosts" formatted="false">发现 {0} 台主机</string>
+    <string name="vm_enter_host">请输入主机地址</string>
+    <string name="vm_disconnected">已断开</string>
+    <string name="vm_downloading">下载中...</string>
+    <string name="vm_downloading_progress" formatted="false">下载中... {0}%</string>
+    <string name="vm_download_done">下载完成</string>
+    <string name="vm_uploading">上传中...</string>
+    <string name="vm_uploading_progress" formatted="false">上传中... {0}%</string>
+    <string name="vm_upload_done">上传完成</string>
+    <string name="vm_upload_failed" formatted="false">上传失败: {0}</string>
+    <string name="smb_err_no_local_ip">无法获取本机局域网 IP</string>
+    <string name="smb_err_empty_host">主机地址不能为空</string>
+    <string name="smb_err_resolve_host" formatted="false">无法解析主机地址: {0}</string>
+    <string name="smb_err_unreachable">无法连接到服务器 (445/139 端口不可达)</string>
+    <string name="smb_err_tcp" formatted="false">TCP 连接异常: {0}</string>
+    <string name="smb_err_auth" formatted="false">认证失败 ({0})，请检查用户名和密码</string>
+    <string name="smb_err_open_share" formatted="false">无法打开共享 \"{0}\" ({1})</string>
+    <string name="smb_err_connect_exception" formatted="false">连接异常: {0}</string>
+    <string name="smb_err_not_connected">未连接到 SMB 服务器</string>
+    <string name="smb_err_read_dir">读取目录失败</string>
+    <string name="smb_err_read_dir_exception" formatted="false">读取目录异常: {0}</string>
+    <string name="smb_err_smb1_list" formatted="false">SMB1 列举目录失败 ({0})</string>
+    <string name="smb_err_open_remote_dir" formatted="false">无法打开远程目录 \"{0}\" ({1})</string>
+    <string name="smb_err_query_dir_exception" formatted="false">查询目录异常: {0}</string>
+    <string name="ftp_err_scan" formatted="false">FTP 扫描失败: {0}</string>
+    <string name="ftp_err_initial_dir" formatted="false">无法进入初始目录 \"{0}\": {1}</string>
+    <string name="ftp_err_enter_dir" formatted="false">无法进入目录 \"{0}\": {1}</string>
+    <string name="ftp_err_no_list_cmd">服务器不支持目录列表命令 (MLSD/LIST)</string>
+    <string name="ftp_err_read_dir" formatted="false">FTP 读取目录失败: {0}</string>
+    <string name="ftp_err_cannot_download" formatted="false">无法下载文件: {0}</string>
+    <string name="ftp_err_download_incomplete" formatted="false">下载未完整结束: {0}</string>
+    <string name="ftp_err_download_cancelled">下载已取消</string>
+    <string name="ftp_err_download_failed">FTP 下载失败</string>
+    <string name="ftp_err_local_not_found">本地文件不存在</string>
+    <string name="ftp_err_cannot_upload" formatted="false">无法上传文件: {0}</string>
+    <string name="ftp_err_upload_failed_detail" formatted="false">上传失败: {0}</string>
+    <string name="ftp_err_upload_cancelled">上传已取消</string>
+    <string name="ftp_err_upload_failed">FTP 上传失败</string>
+    <string name="ftp_err_create_dir" formatted="false">创建文件夹失败: {0}</string>
+    <string name="ftp_err_create_failed">创建失败</string>
+    <string name="ftp_err_delete_failed_detail" formatted="false">删除失败: {0}</string>
+    <string name="ftp_err_login_failed" formatted="false">FTP 登录失败 ({0}): {1}</string>
+    <string name="ftp_err_user_rejected" formatted="false">FTP 用户名被拒绝 ({0}): {1}</string>
+    <string name="ftp_err_timeout" formatted="false">连接 {0}:{1} 超时</string>
+    <string name="ftp_err_refused" formatted="false">FTP 服务器拒绝连接: {0}</string>
+    <string name="ftp_err_no_control">FTP 控制连接未建立</string>
+    <string name="ftp_err_disconnected">FTP 服务器已断开连接</string>
+</resources>

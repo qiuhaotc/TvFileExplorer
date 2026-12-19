@@ -27,7 +27,7 @@
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_weight="1"
-            android:text="返回"
+            android:text="@string/btn_back"
             android:nextFocusUp="@+id/btnBack"
             android:nextFocusLeft="@+id/btnBack"
             android:nextFocusRight="@+id/btnMenu"
@@ -39,7 +39,7 @@
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_weight="1"
-            android:text="菜单"
+            android:text="@string/btn_menu"
             android:nextFocusUp="@+id/btnMenu"
             android:nextFocusLeft="@+id/btnBack"
             android:nextFocusRight="@+id/btnSearch"
@@ -51,7 +51,7 @@
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_weight="1"
-            android:text="搜索"
+            android:text="@string/btn_search"
             android:nextFocusUp="@+id/btnSearch"
             android:nextFocusLeft="@+id/btnMenu"
             android:nextFocusRight="@+id/btnSort"
@@ -63,7 +63,7 @@
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_weight="1"
-            android:text="排序"
+            android:text="@string/btn_sort"
             android:nextFocusUp="@+id/btnSort"
             android:nextFocusLeft="@+id/btnSearch"
             android:nextFocusRight="@+id/btnViewMode"
@@ -75,7 +75,7 @@
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_weight="1"
-            android:text="视图"
+            android:text="@string/btn_view"
             android:nextFocusUp="@+id/btnViewMode"
             android:nextFocusLeft="@+id/btnSort"
             android:nextFocusRight="@+id/btnViewMode"
@@ -121,14 +121,14 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:text="📋 剪贴板" />
+            android:text="@string/clipboard_label" />
 
         <Button
             android:id="@+id/btnPaste"
             style="@style/TvButton"
             android:layout_width="wrap_content"
             android:layout_height="match_parent"
-            android:text="粘贴"
+            android:text="@string/btn_paste"
             android:minWidth="100dp" />
 
         <Button
@@ -166,7 +166,7 @@
                     style="@style/TvLabel.Small"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="📂 快捷导航"
+                    android:text="@string/sidebar_shortcuts"
                     android:padding="10dp"
                     android:background="?attr/tvColorCardBg" />
 
@@ -188,7 +188,7 @@
                     style="@style/TvLabel.Small"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="📁 子目录"
+                    android:text="@string/sidebar_subdirectories"
                     android:padding="10dp"
                     android:background="?attr/tvColorCardBg" />
 
@@ -234,7 +234,7 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:text="就绪" />
+                    android:text="@string/ready" />
 
                 <TextView
                     android:id="@+id/freeSpaceText"

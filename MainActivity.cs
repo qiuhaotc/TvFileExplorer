@@ -57,8 +57,9 @@ public class MainActivity : Activity
     private FileGridAdapter? _shortcutsAdapter;
     private FileGridAdapter? _subdirAdapter;
 
-    // 主题追踪（用于从设置页返回时热重载）
+    // 主题与语言追踪（用于从设置页返回或系统语言变更时热重载）
     private string _appliedThemeMode = "Light";
+    private string _appliedLanguageKey = string.Empty;
 
     // 双击后退退出追踪
     private DateTime _lastBackPressTime;
@@ -68,10 +69,16 @@ public class MainActivity : Activity
 
     private const int NetworkShareRequestCode = 2001;
 
+    protected override void AttachBaseContext(Context? @base)
+    {
+        base.AttachBaseContext(@base != null ? LocaleHelper.WrapContext(@base) : @base);
+    }
+
     protected override void OnCreate(Bundle? savedInstanceState)
     {
         // 显式设置主题（亮/暗/跟随系统），必须在 base.OnCreate 之前
         _appliedThemeMode = AppPreferences.GetThemeMode(this);
+        _appliedLanguageKey = LocaleHelper.GetEffectiveLanguageKey(this);
         SetTheme(MainApplication.GetAppTheme(this));
 
         base.OnCreate(savedInstanceState);
@@ -307,7 +314,7 @@ public class MainActivity : Activity
     {
         if (_btnBack != null && _viewModel != null)
         {
-            _btnBack.Text = _viewModel.IsAtRoot ? "退出" : "返回";
+            _btnBack.Text = GetString(_viewModel.IsAtRoot ? Resource.String.btn_exit : Resource.String.btn_back);
         }
     }
 
@@ -368,7 +375,7 @@ public class MainActivity : Activity
                 return;
             }
             _lastBackPressTime = now;
-            ShowToast("再按一次退出应用");
+            ShowToast(GetString(Resource.String.press_back_again_to_exit));
         }
         else
         {
@@ -447,7 +454,12 @@ public class MainActivity : Activity
         if (!shortcut.IsNetworkShareEntry || string.IsNullOrEmpty(shortcut.NetworkShareId))
             return;
 
-        var options = new[] { "打开此共享", "管理网络共享", "从主界面移除" };
+        var options = new[]
+        {
+            GetString(Resource.String.shortcut_open_share),
+            GetString(Resource.String.shortcut_manage_shares),
+            GetString(Resource.String.shortcut_remove_share),
+        };
         var builder = new AlertDialog.Builder(this);
         builder.SetTitle($"{(shortcut.NetworkProtocol == NetworkProtocol.Ftp ? "📡" : "🌐")} {shortcut.Name}");
         var adapter = new ArrayAdapter<string>(this, Resource.Layout.item_dialog_menu, Android.Resource.Id.Text1, options);
@@ -475,7 +487,7 @@ public class MainActivity : Activity
             {
                 var store = MainApplication.Services.GetRequiredService<Services.NetworkShareStore>();
                 store.Delete(shortcut.NetworkShareId);
-                ShowToast("已移除该网络共享");
+                ShowToast(GetString(Resource.String.shortcut_removed));
                 if (_viewModel != null)
                 {
                     if (_viewModel.ActiveNetworkShare?.Id == shortcut.NetworkShareId)
@@ -722,16 +734,9 @@ public class MainActivity : Activity
         DebugToast("显示手动权限引导对话框");
 
         var builder = new AlertDialog.Builder(this);
-        builder.SetTitle("需要文件访问权限");
-        builder.SetMessage(
-            "此设备无法通过常规方式授予文件访问权限。\n\n" +
-            "请手动操作：\n" +
-            "1. 打开系统「设置」→「应用」\n" +
-            "2. 找到「TvFileExplorer」\n" +
-            "3. 「权限」→ 开启「所有文件访问」或「文件和媒体」\n\n" +
-            "提示：部分 TV 设备需要在\n" +
-            "「设置」→「应用」→「特殊应用权限」→「所有文件访问」中查找。");
-        builder.SetPositiveButton("打开应用设置", (s, e) =>
+        builder.SetTitle(GetString(Resource.String.storage_permission_title));
+        builder.SetMessage(GetString(Resource.String.storage_permission_guide));
+        builder.SetPositiveButton(GetString(Resource.String.open_app_settings), (s, e) =>
         {
             try
             {
@@ -745,7 +750,7 @@ public class MainActivity : Activity
             catch { }
             TryLoadDirectory();
         });
-        builder.SetNegativeButton("稍后再说", (s, e) =>
+        builder.SetNegativeButton(GetString(Resource.String.later), (s, e) =>
         {
             TryLoadDirectory();
         });
@@ -757,10 +762,13 @@ public class MainActivity : Activity
     {
         base.OnResume();
 
-        // 若用户在设置页更改了主题，立即重建主界面使新主题生效
+        // 若用户在设置页更改了主题或语言（或系统语言变化），立即重建主界面使其生效
         var latestTheme = AppPreferences.GetThemeMode(this);
-        if (!string.Equals(latestTheme, _appliedThemeMode, StringComparison.Ordinal))
+        var latestLanguageKey = LocaleHelper.GetEffectiveLanguageKey(this);
+        if (!string.Equals(latestTheme, _appliedThemeMode, StringComparison.Ordinal) ||
+            !string.Equals(latestLanguageKey, _appliedLanguageKey, StringComparison.Ordinal))
         {
+            LocaleHelper.RefreshAppLocale(this);
             Recreate();
             return;
         }
@@ -868,7 +876,7 @@ public class MainActivity : Activity
             return;
 
         Android.Util.Log.Info(DebugTag, message);
-        Toast.MakeText(this, $"[调试] {message}", ToastLength.Long)?.Show();
+        Toast.MakeText(this, string.Format(GetString(Resource.String.debug_prefix), message), ToastLength.Long)?.Show();
     }
 
     #endregion
@@ -901,7 +909,7 @@ public class MainActivity : Activity
         if (file.FileType == FileType.Apk)
         {
             // APK 文件：直接弹窗处理，避免 TV 上启动 FilePreviewActivity 失败
-            ShowToast($"已选择: {file.Name}");
+            ShowToast(string.Format(GetString(Resource.String.selected_file), file.Name));
             await ShowApkActionDialogAsync(file);
         }
         else
@@ -939,11 +947,11 @@ public class MainActivity : Activity
     {
         var builder = new AlertDialog.Builder(this);
         builder.SetTitle($"{(share.Protocol == NetworkProtocol.Ftp ? "📡" : "🌐")} {file.Name}");
-        builder.SetMessage($"大小: {file.FormattedSize}\n来源: {share.ProtocolTag} · {share.DisplayName}\n\n请选择操作：");
+        builder.SetMessage(string.Format(GetString(Resource.String.remote_file_action_message), file.FormattedSize, share.ProtocolTag, share.DisplayName));
 
         if (file.FileType == FileType.Apk)
         {
-            builder.SetPositiveButton("⬇ 下载并安装", async (s, e) =>
+            builder.SetPositiveButton(GetString(Resource.String.action_download_and_install), async (s, e) =>
             {
                 var localPath = await DownloadRemoteFileToDownloadsAsync(share, file);
                 if (!string.IsNullOrEmpty(localPath))
@@ -954,7 +962,7 @@ public class MainActivity : Activity
         }
         else
         {
-            builder.SetPositiveButton("📂 下载并打开", async (s, e) =>
+            builder.SetPositiveButton(GetString(Resource.String.action_download_and_open), async (s, e) =>
             {
                 var localPath = await DownloadRemoteFileToDownloadsAsync(share, file);
                 if (!string.IsNullOrEmpty(localPath))
@@ -964,7 +972,7 @@ public class MainActivity : Activity
             });
         }
 
-        builder.SetNeutralButton("⬇ 仅下载到 Download", async (s, e) =>
+        builder.SetNeutralButton(GetString(Resource.String.action_download_only), async (s, e) =>
         {
             await DownloadRemoteFileToDownloadsAsync(share, file);
         });
@@ -979,27 +987,27 @@ public class MainActivity : Activity
         var downloadDir = Path.Combine(localDir, "Download");
         var localPath = Path.Combine(downloadDir, file.Name);
 
-        ShowToast($"开始下载: {file.Name}");
-        if (_statusText != null) _statusText.Text = $"正在下载 {file.Name}...";
+        ShowToast(string.Format(GetString(Resource.String.download_starting), file.Name));
+        if (_statusText != null) _statusText.Text = string.Format(GetString(Resource.String.downloading_file), file.Name);
 
         var progress = new Progress<double>(p =>
         {
             RunOnUiThread(() =>
             {
-                if (_statusText != null) _statusText.Text = $"下载 {file.Name}: {p:F0}%";
+                if (_statusText != null) _statusText.Text = string.Format(GetString(Resource.String.downloading_file_progress), file.Name, $"{p:F0}");
             });
         });
 
         var result = await networkService.DownloadAsync(share, file.FullPath, localPath, progress);
         if (result.Success)
         {
-            ShowToast($"已下载到 Download/{file.Name}");
-            if (_statusText != null) _statusText.Text = $"已下载: {file.Name}";
+            ShowToast(string.Format(GetString(Resource.String.downloaded_to_download), file.Name));
+            if (_statusText != null) _statusText.Text = string.Format(GetString(Resource.String.downloaded_status), file.Name);
             return localPath;
         }
 
-        ShowToast($"下载失败: {result.Message}");
-        if (_statusText != null) _statusText.Text = $"下载失败: {result.Message}";
+        ShowToast(string.Format(GetString(Resource.String.download_failed), result.Message));
+        if (_statusText != null) _statusText.Text = string.Format(GetString(Resource.String.download_failed), result.Message);
         return null;
     }
 
@@ -1008,13 +1016,13 @@ public class MainActivity : Activity
         // 使用按钮而非 SetItems 列表 — TV 上列表项不可见/不可聚焦
         var builder = new AlertDialog.Builder(this);
         builder.SetTitle($"📱 {file.Name}");
-        builder.SetMessage($"大小: {file.FormattedSize}\n\n请选择操作：");
+        builder.SetMessage(string.Format(GetString(Resource.String.apk_action_message), file.FormattedSize));
 
-        builder.SetPositiveButton("⬇ 安装", async (s, e) =>
+        builder.SetPositiveButton(GetString(Resource.String.action_install), async (s, e) =>
         {
             await InstallApkAsync(file.FullPath);
         });
-        builder.SetNeutralButton("📦 查看信息", async (s, e) =>
+        builder.SetNeutralButton(GetString(Resource.String.action_view_info), async (s, e) =>
         {
             await ShowApkInfoDialogAsync(file.FullPath);
         });
@@ -1030,24 +1038,27 @@ public class MainActivity : Activity
 
         if (apkInfo == null)
         {
-            ShowToast("无法解析 APK 信息");
+            ShowToast(GetString(Resource.String.apk_parse_failed));
             return;
         }
 
-        var info = $"应用名: {apkInfo.AppName}\n" +
-                   $"包名: {apkInfo.PackageName}\n" +
-                   $"版本: {apkInfo.VersionName} ({apkInfo.VersionCode})\n" +
-                   $"大小: {Models.FileSizeConverter.FormatSize(apkInfo.Size)}\n" +
-                   $"权限数量: {apkInfo.Permissions.Count}";
+        var info = string.Format(
+            GetString(Resource.String.apk_info_detail),
+            apkInfo.AppName,
+            apkInfo.PackageName,
+            apkInfo.VersionName,
+            apkInfo.VersionCode,
+            Models.FileSizeConverter.FormatSize(apkInfo.Size),
+            apkInfo.Permissions.Count);
 
         var builder = new AlertDialog.Builder(this);
-        builder.SetTitle("📦 APK 信息");
+        builder.SetTitle(GetString(Resource.String.apk_info_title));
         builder.SetMessage(info);
-        builder.SetPositiveButton("⬇ 安装", async (s, e) =>
+        builder.SetPositiveButton(GetString(Resource.String.action_install), async (s, e) =>
         {
             await InstallApkAsync(apkPath);
         });
-        builder.SetNeutralButton("📂 系统打开", async (s, e) =>
+        builder.SetNeutralButton(GetString(Resource.String.action_open_with_system), async (s, e) =>
         {
             var previewService2 = MainApplication.Services.GetRequiredService<Services.IFilePreviewService>();
             await previewService2.OpenFileAsync(apkPath);
@@ -1065,9 +1076,9 @@ public class MainActivity : Activity
         if (!hasPermission)
         {
             var builder = new AlertDialog.Builder(this);
-            builder.SetTitle("需要安装权限");
-            builder.SetMessage("请在设置中允许从未知来源安装应用");
-            builder.SetPositiveButton("去设置", (s, e) =>
+            builder.SetTitle(GetString(Resource.String.install_permission_title));
+            builder.SetMessage(GetString(Resource.String.install_permission_message));
+            builder.SetPositiveButton(GetString(Resource.String.go_to_settings), (s, e) =>
             {
                 installer.RequestInstallPermission();
             });
@@ -1076,9 +1087,11 @@ public class MainActivity : Activity
             return;
         }
 
-        ShowToast("开始安装...");
+        ShowToast(GetString(Resource.String.install_starting));
         var result = await installer.InstallAsync(apkPath);
-        ShowToast(result.Success ? "安装已提交" : $"安装失败: {result.Message}");
+        ShowToast(result.Success
+            ? GetString(Resource.String.install_submitted)
+            : string.Format(GetString(Resource.String.install_failed), result.Message));
     }
 
     private void OnFileLongClicked(FileItem file)
@@ -1104,13 +1117,17 @@ public class MainActivity : Activity
 
     private void ShowRemoteFileContextMenu(NetworkShareInfo share, FileItem file)
     {
+        var downloadLabel = GetString(Resource.String.action_download_only);
+        var copyLabel = GetString(Resource.String.action_copy_to_local_clipboard);
+        var deleteLabel = GetString(Resource.String.action_delete_remote);
+
         var options = new List<string>();
         if (!file.IsDirectory)
         {
-            options.Add("⬇ 下载到 Download");
-            options.Add("📋 复制到本地剪贴板");
+            options.Add(downloadLabel);
+            options.Add(copyLabel);
         }
-        options.Add("🗑️ 删除远程项目");
+        options.Add(deleteLabel);
 
         var builder = new AlertDialog.Builder(this);
         builder.SetTitle($"🌐 {file.Name}");
@@ -1118,25 +1135,27 @@ public class MainActivity : Activity
         builder.SetAdapter(adapter, async (s, e) =>
         {
             var selected = options[e.Which];
-            if (selected == "⬇ 下载到 Download")
+            if (selected == downloadLabel)
             {
                 await DownloadRemoteFileToDownloadsAsync(share, file);
             }
-            else if (selected == "📋 复制到本地剪贴板")
+            else if (selected == copyLabel)
             {
                 _viewModel?.CopyToClipboardCommand.Execute(new List<FileItem> { file });
-                ShowToast("已加入剪贴板，切回本地目录后点击粘贴即可下载");
+                ShowToast(GetString(Resource.String.remote_copied_hint));
             }
-            else if (selected == "🗑️ 删除远程项目")
+            else if (selected == deleteLabel)
             {
                 var confirm = new AlertDialog.Builder(this);
-                confirm.SetTitle("删除远程项目");
-                confirm.SetMessage($"确定要删除远程 \"{file.Name}\" 吗？此操作不可恢复。");
+                confirm.SetTitle(GetString(Resource.String.confirm_delete_remote_title));
+                confirm.SetMessage(string.Format(GetString(Resource.String.confirm_delete_remote_message), file.Name));
                 confirm.SetPositiveButton(GetString(Resource.String.ok), async (cs, ce) =>
                 {
                     var netSvc = MainApplication.Services.GetRequiredService<Services.INetworkShareService>();
                     var res = await netSvc.DeleteAsync(share, file.FullPath);
-                    ShowToast(res.Success ? "已删除" : $"删除失败: {res.Message}");
+                    ShowToast(res.Success
+                        ? GetString(Resource.String.delete_success)
+                        : string.Format(GetString(Resource.String.delete_failed), res.Message));
                     if (_viewModel != null)
                         await _viewModel.RefreshCommand.ExecuteAsync(null);
                 });
@@ -1220,7 +1239,9 @@ public class MainActivity : Activity
             if (!string.IsNullOrEmpty(newName) && newName != file.Name && _viewModel != null)
             {
                 var result = await _operationsViewModel.RenameAsync(file.FullPath, newName);
-                ShowToast(result.Success ? "重命名成功" : $"重命名失败: {result.Message}");
+                ShowToast(result.Success
+                    ? GetString(Resource.String.rename_success)
+                    : string.Format(GetString(Resource.String.rename_failed), result.Message));
                 await _viewModel.RefreshCommand.ExecuteAsync(null);
             }
         });
@@ -1234,11 +1255,13 @@ public class MainActivity : Activity
 
         var builder = new AlertDialog.Builder(this);
         builder.SetTitle($"🗑️ {GetString(Resource.String.confirm_delete)}");
-        builder.SetMessage($"确定要删除 \"{file.Name}\" 吗？");
+        builder.SetMessage(string.Format(GetString(Resource.String.confirm_delete_single), file.Name));
         builder.SetPositiveButton(GetString(Resource.String.ok), async (s, e) =>
         {
             var result = await _operationsViewModel.DeleteAsync(file.FullPath);
-            ShowToast(result.Success ? "已删除" : $"删除失败: {result.Message}");
+            ShowToast(result.Success
+                ? GetString(Resource.String.delete_success)
+                : string.Format(GetString(Resource.String.delete_failed), result.Message));
             if (_viewModel != null)
                 await _viewModel.RefreshCommand.ExecuteAsync(null);
         });
@@ -1256,7 +1279,7 @@ public class MainActivity : Activity
         if (_viewModel.HasClipboardFiles)
         {
             options.Add(GetString(Resource.String.menu_paste));
-            options.Add("清空剪贴板");
+            options.Add(GetString(Resource.String.menu_clear_clipboard));
             options.Add(GetString(Resource.String.menu_new_folder));
             options.Add(GetString(Resource.String.menu_refresh));
         }
@@ -1267,7 +1290,7 @@ public class MainActivity : Activity
             options.Add(GetString(Resource.String.menu_move));
             options.Add(GetString(Resource.String.menu_delete));
             options.Add(GetString(Resource.String.menu_select_all));
-            options.Add("退出多选");
+            options.Add(GetString(Resource.String.menu_exit_multi_select));
         }
         // 普通模式
         else
@@ -1275,13 +1298,13 @@ public class MainActivity : Activity
             options.Add(GetString(Resource.String.menu_multi_select));
             options.Add(GetString(Resource.String.menu_new_folder));
             options.Add(GetString(Resource.String.menu_refresh));
-            options.Add("🌐 网络共享");
-            options.Add("🔄 检查更新");
-            options.Add("⚙️ 设置");
+            options.Add(GetString(Resource.String.menu_network_share));
+            options.Add(GetString(Resource.String.menu_check_update));
+            options.Add(GetString(Resource.String.menu_settings));
         }
 
         var builder = new AlertDialog.Builder(this);
-        builder.SetTitle("📋 操作菜单");
+        builder.SetTitle(GetString(Resource.String.menu_title));
         // 使用自定义布局确保 TV 遥控器导航时焦点高亮可见
         var adapter = new ArrayAdapter<string>(this, Resource.Layout.item_dialog_menu, Android.Resource.Id.Text1, options);
         builder.SetAdapter(adapter, async (s, e) =>
@@ -1297,13 +1320,18 @@ public class MainActivity : Activity
         if (_viewModel == null || _operationsViewModel == null) return;
 
         var multiSelect = GetString(Resource.String.menu_multi_select);
+        var exitMultiSelect = GetString(Resource.String.menu_exit_multi_select);
         var newFolder = GetString(Resource.String.menu_new_folder);
         var selectAll = GetString(Resource.String.menu_select_all);
         var copy = GetString(Resource.String.menu_copy);
         var move = GetString(Resource.String.menu_move);
         var delete = GetString(Resource.String.menu_delete);
         var paste = GetString(Resource.String.menu_paste);
+        var clearClipboard = GetString(Resource.String.menu_clear_clipboard);
         var refresh = GetString(Resource.String.menu_refresh);
+        var networkShare = GetString(Resource.String.menu_network_share);
+        var checkUpdate = GetString(Resource.String.menu_check_update);
+        var settings = GetString(Resource.String.menu_settings);
 
         if (action == refresh)
         {
@@ -1344,26 +1372,26 @@ public class MainActivity : Activity
         {
             await _viewModel.PasteFromClipboardCommand.ExecuteAsync(null);
         }
-        else if (action == "清空剪贴板")
+        else if (action == clearClipboard)
         {
             _viewModel.ClearClipboardCommand.Execute(null);
         }
-        else if (action == "退出多选")
+        else if (action == exitMultiSelect)
         {
             _viewModel.ToggleMultiSelectCommand.Execute(null);
             if (_adapter != null)
                 _adapter.IsMultiSelectMode = false;
         }
-        else if (action == "🌐 网络共享")
+        else if (action == networkShare)
         {
             var intent = new Android.Content.Intent(this, typeof(Views.NetworkShareActivity));
             StartActivityForResult(intent, NetworkShareRequestCode);
         }
-        else if (action == "🔄 检查更新")
+        else if (action == checkUpdate)
         {
             await AppUpdateDialogHelper.CheckAndPromptUpdateAsync(this);
         }
-        else if (action == "⚙️ 设置")
+        else if (action == settings)
         {
             StartActivity(new Android.Content.Intent(this, typeof(Views.SettingsActivity)));
         }
@@ -1389,7 +1417,7 @@ public class MainActivity : Activity
             await _viewModel.SearchCommand.ExecuteAsync(query);
         });
         builder.SetNegativeButton(GetString(Resource.String.cancel), (s, e) => { });
-        builder.SetNeutralButton("清除", async (s, e) =>
+        builder.SetNeutralButton(GetString(Resource.String.clear), async (s, e) =>
         {
             await _viewModel.SearchCommand.ExecuteAsync(string.Empty);
         });
@@ -1420,7 +1448,7 @@ public class MainActivity : Activity
         var arrow = _viewModel.SortAscending ? GetString(Resource.String.sort_asc) : GetString(Resource.String.sort_desc);
 
         var builder = new AlertDialog.Builder(this);
-        builder.SetTitle($"↕ 排序方式 (当前: {currentSortName} {arrow})");
+        builder.SetTitle(string.Format(GetString(Resource.String.sort_dialog_title), currentSortName, arrow));
         // 使用自定义布局确保 TV 遥控器导航时焦点高亮可见
         var adapter = new ArrayAdapter<string>(this, Resource.Layout.item_dialog_menu, Android.Resource.Id.Text1, sortOptions);
         builder.SetAdapter(adapter, (s, e) =>
@@ -1462,12 +1490,12 @@ public class MainActivity : Activity
     {
         var input = new EditText(this)
         {
-            Hint = "文件夹名称",
+            Hint = GetString(Resource.String.new_folder_hint),
             TextSize = 24,
         };
 
         var builder = new AlertDialog.Builder(this);
-        builder.SetTitle("📁 新建文件夹");
+        builder.SetTitle(GetString(Resource.String.new_folder_title));
         builder.SetView(input);
         builder.SetPositiveButton(GetString(Resource.String.ok), async (s, e) =>
         {
@@ -1480,7 +1508,9 @@ public class MainActivity : Activity
                     var cleanDir = (_viewModel.CurrentPath ?? "/").Replace('\\', '/').Trim('/');
                     var remoteNewPath = string.IsNullOrEmpty(cleanDir) ? "/" + folderName : $"/{cleanDir}/{folderName}";
                     var res = await netSvc.CreateDirectoryAsync(_viewModel.ActiveNetworkShare, remoteNewPath);
-                    ShowToast(res.Success ? "文件夹创建成功" : $"创建失败: {res.Message}");
+                    ShowToast(res.Success
+                        ? GetString(Resource.String.folder_created)
+                        : string.Format(GetString(Resource.String.create_failed), res.Message));
                 }
                 else
                 {
@@ -1500,11 +1530,11 @@ public class MainActivity : Activity
 
         var fileNames = string.Join("\n", _viewModel.SelectedFiles.Take(5).Select(f => $"• {f.Name}"));
         if (_viewModel.SelectedFiles.Count > 5)
-            fileNames += $"\n... 及其他 {_viewModel.SelectedFiles.Count - 5} 个项目";
+            fileNames += string.Format(GetString(Resource.String.confirm_delete_more), _viewModel.SelectedFiles.Count - 5);
 
         var builder = new AlertDialog.Builder(this);
         builder.SetTitle($"🗑️ {GetString(Resource.String.confirm_delete)}");
-        builder.SetMessage($"确定要删除以下文件？\n\n{fileNames}");
+        builder.SetMessage(string.Format(GetString(Resource.String.confirm_delete_batch), fileNames));
         builder.SetPositiveButton(GetString(Resource.String.ok), async (s, e) =>
         {
             var files = _viewModel.SelectedFiles.ToList();
@@ -1532,8 +1562,8 @@ public class MainActivity : Activity
                 OnFocusRightBoundary = null,
             };
             _recyclerView.SetLayoutManager(gridLm);
-            _viewModeIndicator!.Text = "⊞ 网格";
-            _btnViewMode!.Text = "☰ 列表";
+            _viewModeIndicator!.Text = GetString(Resource.String.view_grid);
+            _btnViewMode!.Text = GetString(Resource.String.view_list);
         }
         else
         {
@@ -1547,8 +1577,8 @@ public class MainActivity : Activity
                 OnFocusRightBoundary = null,
             };
             _recyclerView.SetLayoutManager(listLm);
-            _viewModeIndicator!.Text = "☰ 列表";
-            _btnViewMode!.Text = "⊞ 网格";
+            _viewModeIndicator!.Text = GetString(Resource.String.view_list);
+            _btnViewMode!.Text = GetString(Resource.String.view_grid);
         }
 
         // 重新创建 adapter 以切换布局

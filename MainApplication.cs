@@ -23,6 +23,9 @@ public class MainApplication : Application
     {
         base.OnCreate();
 
+        // 初始化应用语言（默认跟随系统，或恢复用户已保存的语言偏好）
+        LocaleHelper.RefreshAppLocale(this);
+
         var services = new ServiceCollection();
 
         // 注册 Application Context
@@ -46,6 +49,12 @@ public class MainApplication : Application
         services.AddSingleton<IAppUpdateService, GitHubAppUpdateService>();
 
         Services = services.BuildServiceProvider();
+    }
+
+    public override void OnConfigurationChanged(Configuration newConfig)
+    {
+        base.OnConfigurationChanged(newConfig);
+        LocaleHelper.RefreshAppLocale(this);
     }
 
     /// <summary>

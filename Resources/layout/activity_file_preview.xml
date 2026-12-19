@@ -23,7 +23,7 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:text="预览" />
+            android:text="@string/preview_title" />
 
         <TextView
             android:id="@+id/previewCounter"
@@ -38,7 +38,7 @@
             style="@style/TvButton"
             android:layout_width="wrap_content"
             android:layout_height="match_parent"
-            android:text="操作"
+            android:text="@string/preview_action"
             android:minWidth="100dp" />
 
         <Button
@@ -89,14 +89,14 @@
                 style="@style/TvLabel"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="按 OK 播放视频"
+                android:text="@string/preview_video_hint"
                 android:layout_marginTop="16dp" />
 
             <TextView
                 style="@style/TvLabel.Small"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="将使用系统播放器打开"
+                android:text="@string/preview_video_subhint"
                 android:layout_marginTop="8dp" />
         </LinearLayout>
 
@@ -150,7 +150,7 @@
                 style="@style/TvButton"
                 android:layout_width="wrap_content"
                 android:layout_height="@dimen/tv_button_height"
-                android:text="⬇ 安装"
+                android:text="@string/action_install"
                 android:minWidth="200dp"
                 android:layout_marginTop="24dp" />
         </LinearLayout>
@@ -181,11 +181,11 @@
                 android:layout_marginTop="16dp" />
 
             <TextView
-                id="@+id/genericFileInfo"
+                android:id="@+id/genericFileInfo"
                 style="@style/TvLabel.Small"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="按 OK 用系统应用打开"
+                android:text="@string/preview_generic_hint"
                 android:layout_marginTop="8dp" />
         </LinearLayout>
     </FrameLayout>
@@ -204,7 +204,7 @@
             style="@style/TvLabel.Small"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="← → 切换  |  OK 操作  |  BACK 返回" />
+            android:text="@string/preview_nav_hint" />
     </LinearLayout>
 
 </LinearLayout>

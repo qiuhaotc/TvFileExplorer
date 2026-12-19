@@ -22,7 +22,7 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:text="⚙️ 设置" />
+            android:text="@string/settings_title" />
 
         <Button
             android:id="@+id/btnSettingsClose"
@@ -49,7 +49,7 @@
             <TextView style="@style/TvLabel.Title"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="文件浏览"
+                android:text="@string/settings_section_browsing"
                 android:layout_marginBottom="16dp" />
 
             <LinearLayout
@@ -65,7 +65,7 @@
                 <TextView style="@style/TvLabel"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="默认排序方式" />
+                    android:text="@string/settings_default_sort" />
 
                 <android.widget.Spinner
                     android:id="@+id/spinnerSortMode"
@@ -86,7 +86,7 @@
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:text="升序排列" />
+                        android:text="@string/settings_sort_ascending" />
                     <CheckBox
                         android:id="@+id/checkSortAscending"
                         android:layout_width="wrap_content"
@@ -119,7 +119,7 @@
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:text="显示隐藏文件" />
+                        android:text="@string/settings_show_hidden" />
                     <CheckBox
                         android:id="@+id/checkShowHidden"
                         android:layout_width="wrap_content"
@@ -141,7 +141,7 @@
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:text="默认网格视图" />
+                        android:text="@string/settings_default_grid" />
                     <CheckBox
                         android:id="@+id/checkDefaultGridView"
                         android:layout_width="wrap_content"
@@ -153,11 +153,11 @@
                 </LinearLayout>
             </LinearLayout>
 
-            <!-- 主题与调试设置 -->
+            <!-- 主题、语言与调试设置 -->
             <TextView style="@style/TvLabel.Title"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="界面与调试"
+                android:text="@string/settings_section_appearance"
                 android:layout_marginBottom="16dp" />
 
             <LinearLayout
@@ -173,10 +173,25 @@
                 <TextView style="@style/TvLabel"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="主题模式" />
+                    android:text="@string/settings_theme_mode" />
 
                 <android.widget.Spinner
                     android:id="@+id/spinnerThemeMode"
+                    android:layout_width="match_parent"
+                    android:layout_height="@dimen/tv_button_height"
+                    android:layout_marginTop="8dp"
+                    android:focusable="true"
+                    android:focusableInTouchMode="true"
+                    android:background="@drawable/selector_focus_border" />
+
+                <TextView style="@style/TvLabel"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
+                    android:text="@string/settings_language" />
+
+                <android.widget.Spinner
+                    android:id="@+id/spinnerLanguageMode"
                     android:layout_width="match_parent"
                     android:layout_height="@dimen/tv_button_height"
                     android:layout_marginTop="8dp"
@@ -195,7 +210,7 @@
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:text="调试信息 (Toast)" />
+                        android:text="@string/settings_debug_toast" />
                     <CheckBox
                         android:id="@+id/checkDebugEnabled"
                         android:layout_width="wrap_content"
@@ -211,7 +226,7 @@
             <TextView style="@style/TvLabel.Title"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="关于"
+                android:text="@string/settings_section_about"
                 android:layout_marginTop="8dp"
                 android:layout_marginBottom="16dp" />
 
@@ -228,18 +243,18 @@
                 <TextView style="@style/TvLabel"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="TV 文件管理器" />
+                    android:text="@string/app_name" />
                 <TextView
                     android:id="@+id/txtAppVersion"
                     style="@style/TvLabel.Small"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="版本"
+                    android:text="@string/settings_version_label"
                     android:layout_marginTop="4dp" />
                 <TextView style="@style/TvLabel.Small"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="基于 .NET for Android 构建"
+                    android:text="@string/settings_built_with"
                     android:layout_marginTop="4dp" />
 
                 <Button
@@ -249,7 +264,7 @@
                     android:layout_height="@dimen/tv_button_height"
                     android:layout_marginTop="14dp"
                     android:minWidth="200dp"
-                    android:text="🔄 检查更新"
+                    android:text="@string/menu_check_update"
                     android:focusable="true"
                     android:focusableInTouchMode="true" />
             </LinearLayout>

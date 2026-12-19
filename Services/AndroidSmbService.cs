@@ -5,6 +5,7 @@ using Android.Util;
 using SMBLibrary;
 using SMBLibrary.Client;
 using SMBLibrary.SMB1;
+using TvFileExplorer.Helpers;
 using TvFileExplorer.Models;
 using SmbFileAttributes = SMBLibrary.FileAttributes;
 
@@ -31,7 +32,7 @@ public class AndroidSmbService : INetworkShareService
                 var localIp = GetLocalIPAddress();
                 if (localIp == null)
                 {
-                    LastError = "无法获取本机局域网 IP";
+                    LastError = LocaleHelper.GetString(Resource.String.smb_err_no_local_ip);
                     Log.Warn("TvSMB", LastError);
                     return hosts;
                 }
@@ -73,7 +74,7 @@ public class AndroidSmbService : INetworkShareService
             }
             catch (Exception ex)
             {
-                LastError = $"扫描失败: {ex.Message}";
+                LastError = LocaleHelper.GetString(Resource.String.network_scan_failed, ex.Message);
                 Log.Error("TvSMB", LastError);
             }
 
@@ -93,13 +94,13 @@ public class AndroidSmbService : INetworkShareService
         {
             if (string.IsNullOrWhiteSpace(shareInfo.Host))
             {
-                LastError = "主机地址不能为空";
+                LastError = LocaleHelper.GetString(Resource.String.smb_err_empty_host);
                 return false;
             }
 
             if (!TryResolveIp(shareInfo.Host.Trim(), out var ipAddress))
             {
-                LastError = $"无法解析主机地址: {shareInfo.Host}";
+                LastError = LocaleHelper.GetString(Resource.String.smb_err_resolve_host, shareInfo.Host);
                 return false;
             }
 
@@ -113,7 +114,7 @@ public class AndroidSmbService : INetworkShareService
                 _ => new[] { SmbProtocolVersion.SMB2, SmbProtocolVersion.SMB1 },
             };
 
-            string lastReason = "无法连接到服务器 (445/139 端口不可达)";
+            string lastReason = LocaleHelper.GetString(Resource.String.smb_err_unreachable);
 
             foreach (var proto in protocolCandidates)
             {
@@ -130,7 +131,7 @@ public class AndroidSmbService : INetworkShareService
                     }
                     catch (Exception ex)
                     {
-                        lastReason = $"TCP 连接异常: {ex.Message}";
+                        lastReason = LocaleHelper.GetString(Resource.String.smb_err_tcp, ex.Message);
                         tcpConnected = false;
                     }
 
@@ -142,7 +143,7 @@ public class AndroidSmbService : INetworkShareService
 
                     if (!TryLogin(client, shareInfo, out var loginStatus))
                     {
-                        lastReason = $"认证失败 ({loginStatus})，请检查用户名和密码";
+                        lastReason = LocaleHelper.GetString(Resource.String.smb_err_auth, loginStatus);
                         SafeDisconnect(client);
                         if (loginStatus == NTStatus.STATUS_LOGON_FAILURE ||
                             loginStatus == NTStatus.STATUS_ACCESS_DENIED)
@@ -158,7 +159,7 @@ public class AndroidSmbService : INetworkShareService
                         var testStore = client.TreeConnect(configuredShare, out var treeStatus);
                         if (treeStatus != NTStatus.STATUS_SUCCESS || testStore == null)
                         {
-                            lastReason = $"无法打开共享 \"{configuredShare}\" ({treeStatus})";
+                            lastReason = LocaleHelper.GetString(Resource.String.smb_err_open_share, configuredShare, treeStatus);
                             SafeDisconnect(client);
                             LastError = lastReason;
                             return false;
@@ -183,7 +184,7 @@ public class AndroidSmbService : INetworkShareService
         }
         catch (Exception ex)
         {
-            LastError = $"连接异常: {ex.Message}";
+            LastError = LocaleHelper.GetString(Resource.String.smb_err_connect_exception, ex.Message);
             Log.Error("TvSMB", LastError);
             return false;
         }
@@ -281,7 +282,7 @@ public class AndroidSmbService : INetworkShareService
             var client = EnsureConnected(shareInfo);
             if (client == null)
             {
-                LastError ??= "未连接到 SMB 服务器";
+                LastError ??= LocaleHelper.GetString(Resource.String.smb_err_not_connected);
                 return new List<FileItem>();
             }
 
@@ -326,7 +327,7 @@ public class AndroidSmbService : INetworkShareService
                     IsDirectory = true,
                     NetworkShareId = shareInfo.Id,
                     NetworkProtocol = NetworkProtocol.Smb,
-                    Subtitle = "SMB 共享目录",
+                    Subtitle = LocaleHelper.GetString(Resource.String.smb_share_dir),
                 });
             }
 
@@ -344,7 +345,7 @@ public class AndroidSmbService : INetworkShareService
                     shouldRetry = true;
                     return files;
                 }
-                LastError = $"无法打开共享 \"{actualShare}\" ({treeStatus})";
+                LastError = LocaleHelper.GetString(Resource.String.smb_err_open_share, actualShare, treeStatus);
                 Log.Warn("TvSMB", LastError);
                 return files;
             }
@@ -357,7 +358,7 @@ public class AndroidSmbService : INetworkShareService
                     shouldRetry = true;
                     return files;
                 }
-                LastError = queryErr ?? "读取目录失败";
+                LastError = queryErr ?? LocaleHelper.GetString(Resource.String.smb_err_read_dir);
                 return files;
             }
 
@@ -392,7 +393,7 @@ public class AndroidSmbService : INetworkShareService
         {
             if (!client.IsConnected)
                 shouldRetry = true;
-            LastError = $"读取目录异常: {ex.Message}";
+            LastError = LocaleHelper.GetString(Resource.String.smb_err_read_dir_exception, ex.Message);
             Log.Error("TvSMB", LastError);
         }
         finally
@@ -451,7 +452,7 @@ public class AndroidSmbService : INetworkShareService
                 return results;
             }
 
-            error = $"SMB1 列举目录失败 ({status})";
+            error = LocaleHelper.GetString(Resource.String.smb_err_smb1_list, status);
             return null;
         }
 
@@ -486,7 +487,7 @@ public class AndroidSmbService : INetworkShareService
 
             if (openStatus != NTStatus.STATUS_SUCCESS || dirHandle == null)
             {
-                error = $"无法打开远程目录 \"{relativeSubPath}\" ({openStatus})";
+                error = LocaleHelper.GetString(Resource.String.smb_err_open_remote_dir, relativeSubPath, openStatus);
                 Log.Warn("TvSMB", error);
                 return null;
             }
@@ -509,7 +510,7 @@ public class AndroidSmbService : INetworkShareService
         }
         catch (Exception ex)
         {
-            error = $"查询目录异常: {ex.Message}";
+            error = LocaleHelper.GetString(Resource.String.smb_err_query_dir_exception, ex.Message);
             Log.Error("TvSMB", error);
             return null;
         }

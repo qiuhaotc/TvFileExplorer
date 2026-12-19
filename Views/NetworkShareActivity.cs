@@ -84,6 +84,11 @@ public class NetworkShareActivity : Activity
     private List<FileItem> _remoteFiles = new();
     private string _currentRemotePath = "/";
 
+    protected override void AttachBaseContext(Context? @base)
+    {
+        base.AttachBaseContext(@base != null ? LocaleHelper.WrapContext(@base) : @base);
+    }
+
     protected override void OnCreate(Bundle? savedInstanceState)
     {
         SetTheme(MainApplication.GetAppTheme(this));
@@ -224,8 +229,8 @@ public class NetworkShareActivity : Activity
         _btnProtocolFtp!.Text = isFtp ? "✓ 📡 FTP" : "📡 FTP";
 
         _inputPort!.Hint = isFtp ? "21" : "445";
-        _labelShare!.Text = isFtp ? "初始路径:" : "共享名称:";
-        _inputShare!.Hint = isFtp ? "可选，如 / 或 /movies" : "可留空，自动列出全部共享";
+        _labelShare!.Text = GetString(isFtp ? Resource.String.network_label_initial_path : Resource.String.network_label_share);
+        _inputShare!.Hint = GetString(isFtp ? Resource.String.network_hint_initial_path : Resource.String.network_hint_share);
     }
 
     private void UpdateAnonymousVisibility(bool isAnonymous)
@@ -273,7 +278,7 @@ public class NetworkShareActivity : Activity
         var host = _inputHost?.Text?.Trim();
         if (string.IsNullOrEmpty(host))
         {
-            Toast.MakeText(this, "请输入主机地址（IP 或主机名）", ToastLength.Short)?.Show();
+            Toast.MakeText(this, GetString(Resource.String.network_error_enter_host), ToastLength.Short)?.Show();
             _inputHost?.RequestFocus();
             return null;
         }
@@ -282,7 +287,7 @@ public class NetworkShareActivity : Activity
         var portText = _inputPort?.Text?.Trim();
         if (!string.IsNullOrEmpty(portText) && (!int.TryParse(portText, out port) || port <= 0 || port > 65535))
         {
-            Toast.MakeText(this, "端口号无效 (1-65535)", ToastLength.Short)?.Show();
+            Toast.MakeText(this, GetString(Resource.String.network_error_invalid_port), ToastLength.Short)?.Show();
             _inputPort?.RequestFocus();
             return null;
         }
@@ -307,15 +312,15 @@ public class NetworkShareActivity : Activity
     {
         if (_networkService == null) return;
 
-        _statusView!.Text = "正在扫描局域网 SMB / FTP 主机...";
+        _statusView!.Text = GetString(Resource.String.network_scanning);
         _btnScan!.Enabled = false;
 
         try
         {
             _discoveredHosts = await _networkService.ScanNetworkAsync();
             _statusView.Text = _discoveredHosts.Count > 0
-                ? $"发现 {_discoveredHosts.Count} 个网络服务"
-                : "未发现 SMB / FTP 主机，请手动输入 IP";
+                ? string.Format(GetString(Resource.String.network_scan_found), _discoveredHosts.Count)
+                : GetString(Resource.String.network_scan_none);
 
             if (_discoveredHosts.Count > 0)
             {
@@ -326,7 +331,7 @@ public class NetworkShareActivity : Activity
                     IsDirectory = true,
                     NetworkProtocol = h.Protocol,
                     IsNetworkShareEntry = true,
-                    Subtitle = $"端口 {h.EffectivePort}",
+                    Subtitle = string.Format(GetString(Resource.String.network_port_subtitle), h.EffectivePort),
                 }).ToList();
 
                 _hostAdapter?.UpdateFiles(hostItems);
@@ -341,7 +346,7 @@ public class NetworkShareActivity : Activity
         }
         catch (Exception ex)
         {
-            _statusView.Text = $"扫描失败: {ex.Message}";
+            _statusView.Text = string.Format(GetString(Resource.String.network_scan_failed), ex.Message);
         }
         finally
         {
@@ -355,7 +360,7 @@ public class NetworkShareActivity : Activity
         {
             var discovered = _discoveredHosts[idx];
             FillFormFromShare(discovered, isEditing: false);
-            _statusView!.Text = $"已填入 {discovered.ProtocolTag} 主机 {discovered.Host}，请确认账号后点击连接";
+            _statusView!.Text = string.Format(GetString(Resource.String.network_filled_host), discovered.ProtocolTag, discovered.Host);
             _btnConnect?.RequestFocus();
         }
     }
@@ -374,7 +379,13 @@ public class NetworkShareActivity : Activity
         var share = _savedShares.FirstOrDefault(s => s.Id == item.NetworkShareId);
         if (share == null) return;
 
-        var options = new[] { "🏠 在主界面打开", "🔗 连接并浏览", "✏️ 编辑配置", "🗑️ 删除记忆" };
+        var options = new[]
+        {
+            GetString(Resource.String.network_saved_open_main),
+            GetString(Resource.String.network_saved_connect),
+            GetString(Resource.String.network_saved_edit),
+            GetString(Resource.String.network_saved_delete),
+        };
         var builder = new AlertDialog.Builder(this);
         builder.SetTitle($"{(share.Protocol == NetworkProtocol.Ftp ? "📡" : "🌐")} {share.DisplayName}");
         var adapter = new ArrayAdapter<string>(this, Resource.Layout.item_dialog_menu, Android.Resource.Id.Text1, options);
@@ -395,11 +406,11 @@ public class NetworkShareActivity : Activity
                 case 3:
                     _shareStore?.Delete(share.Id);
                     RefreshSavedSharesList();
-                    Toast.MakeText(this, "已删除配置", ToastLength.Short)?.Show();
+                    Toast.MakeText(this, GetString(Resource.String.network_config_deleted), ToastLength.Short)?.Show();
                     break;
             }
         });
-        builder.SetNegativeButton("取消", (s, e) => { });
+        builder.SetNegativeButton(GetString(Resource.String.cancel), (s, e) => { });
         builder.Create()?.Show();
     }
 
@@ -417,8 +428,8 @@ public class NetworkShareActivity : Activity
 
         _connectPanel!.Visibility = ViewStates.Gone;
         _remoteArea!.Visibility = ViewStates.Visible;
-        ShowLoading($"正在连接 {shareInfo.ProtocolTag} {shareInfo.Host}:{shareInfo.EffectivePort}...");
-        _statusView!.Text = "连接中...";
+        ShowLoading(string.Format(GetString(Resource.String.network_connecting_detail), shareInfo.ProtocolTag, shareInfo.Host, shareInfo.EffectivePort));
+        _statusView!.Text = GetString(Resource.String.network_status_connecting);
 
         var success = await _networkService.ConnectAsync(shareInfo);
         if (success)
@@ -428,7 +439,7 @@ public class NetworkShareActivity : Activity
             _editingShareId = saved.Id;
             RefreshSavedSharesList();
 
-            Toast.MakeText(this, $"✅ 连接成功！已记忆并添加到主界面左侧快捷导航", ToastLength.Short)?.Show();
+            Toast.MakeText(this, GetString(Resource.String.network_connected_saved_toast), ToastLength.Short)?.Show();
 
             if (openInMainOnSuccess)
             {
@@ -438,7 +449,7 @@ public class NetworkShareActivity : Activity
 
             _currentShare = saved;
             _currentRemotePath = "/";
-            _statusView.Text = "已连接";
+            _statusView.Text = GetString(Resource.String.network_status_connected);
             _titleView!.Text = $"{(saved.Protocol == NetworkProtocol.Ftp ? "📡" : "🌐")} {saved.DisplayName}";
             _bottomBar!.Visibility = ViewStates.Visible;
 
@@ -446,9 +457,9 @@ public class NetworkShareActivity : Activity
         }
         else
         {
-            var errMsg = _networkService.LastError ?? "请检查主机地址、端口、共享名及账号密码";
-            _statusView.Text = $"连接失败: {errMsg}";
-            Toast.MakeText(this, $"连接失败: {errMsg}", ToastLength.Long)?.Show();
+            var errMsg = _networkService.LastError ?? GetString(Resource.String.network_connect_failed_default);
+            _statusView.Text = string.Format(GetString(Resource.String.network_connect_failed), errMsg);
+            Toast.MakeText(this, string.Format(GetString(Resource.String.network_connect_failed), errMsg), ToastLength.Long)?.Show();
 
             // 返回表单界面方便修改参数
             _remoteArea.Visibility = ViewStates.Gone;
@@ -480,8 +491,8 @@ public class NetworkShareActivity : Activity
         _remoteArea!.Visibility = ViewStates.Gone;
         _bottomBar!.Visibility = ViewStates.Gone;
         _connectPanel!.Visibility = ViewStates.Visible;
-        _statusView!.Text = "未连接";
-        _titleView!.Text = "🌐 网上邻居 (SMB / FTP)";
+        _statusView!.Text = GetString(Resource.String.network_status_disconnected);
+        _titleView!.Text = GetString(Resource.String.network_title);
         RefreshSavedSharesList();
     }
 
@@ -489,7 +500,7 @@ public class NetworkShareActivity : Activity
     {
         if (_networkService == null || _currentShare == null) return;
 
-        ShowLoading("正在读取远程目录...");
+        ShowLoading(GetString(Resource.String.network_loading_remote));
         try
         {
             _remoteFiles = await _networkService.GetFilesAsync(_currentShare, _currentRemotePath);
@@ -500,7 +511,7 @@ public class NetworkShareActivity : Activity
 
             if (_remoteFiles.Count > 0)
             {
-                _statusView!.Text = $"{_remoteFiles.Count} 个项目";
+                _statusView!.Text = string.Format(GetString(Resource.String.items_count), _remoteFiles.Count);
                 _fileRecyclerView!.Visibility = ViewStates.Visible;
                 _emptyState!.Visibility = ViewStates.Gone;
                 _loadingState!.Visibility = ViewStates.Gone;
@@ -509,15 +520,19 @@ public class NetworkShareActivity : Activity
             else
             {
                 var err = _networkService.LastError;
-                _statusView!.Text = string.IsNullOrEmpty(err) ? "0 个项目" : $"读取失败: {err}";
-                _emptyNetworkMessage!.Text = string.IsNullOrEmpty(err) ? "当前远程目录为空" : $"读取失败: {err}";
+                _statusView!.Text = string.IsNullOrEmpty(err)
+                    ? string.Format(GetString(Resource.String.items_count), 0)
+                    : string.Format(GetString(Resource.String.network_read_failed), err);
+                _emptyNetworkMessage!.Text = string.IsNullOrEmpty(err)
+                    ? GetString(Resource.String.network_empty_remote)
+                    : string.Format(GetString(Resource.String.network_read_failed), err);
                 ShowEmptyState();
             }
         }
         catch (Exception ex)
         {
-            _statusView!.Text = $"加载失败: {ex.Message}";
-            _emptyNetworkMessage!.Text = $"加载失败: {ex.Message}";
+            _statusView!.Text = string.Format(GetString(Resource.String.network_load_failed), ex.Message);
+            _emptyNetworkMessage!.Text = string.Format(GetString(Resource.String.network_load_failed), ex.Message);
             ShowEmptyState();
         }
     }
@@ -540,8 +555,8 @@ public class NetworkShareActivity : Activity
     private void OnRemoteFileLongClicked(FileItem file)
     {
         var options = file.IsDirectory
-            ? new[] { "进入目录", "删除远程目录" }
-            : new[] { "⬇ 下载到 Download", "🗑️ 删除远程文件" };
+            ? new[] { GetString(Resource.String.network_remote_enter_dir), GetString(Resource.String.network_remote_delete_dir) }
+            : new[] { GetString(Resource.String.action_download_only), GetString(Resource.String.network_remote_delete_file) };
 
         var builder = new AlertDialog.Builder(this);
         builder.SetTitle(file.Name);
@@ -568,7 +583,7 @@ public class NetworkShareActivity : Activity
                     await DeleteRemoteFileAsync(file);
             }
         });
-        builder.SetNegativeButton("取消", (s, e) => { });
+        builder.SetNegativeButton(GetString(Resource.String.cancel), (s, e) => { });
         builder.Create()?.Show();
     }
 
@@ -578,15 +593,20 @@ public class NetworkShareActivity : Activity
         var localDir = Android.OS.Environment.ExternalStorageDirectory?.AbsolutePath ?? "/storage/emulated/0";
         var localPath = Path.Combine(localDir, "Download", file.Name);
 
-        _statusView!.Text = $"正在下载 {file.Name}...";
+        _statusView!.Text = string.Format(GetString(Resource.String.downloading_file), file.Name);
         var progress = new Progress<double>(p =>
         {
-            RunOnUiThread(() => _statusView.Text = $"下载 {file.Name}: {p:F0}%");
+            RunOnUiThread(() => _statusView.Text = string.Format(GetString(Resource.String.downloading_file_progress), file.Name, $"{p:F0}"));
         });
 
         var result = await _networkService.DownloadAsync(_currentShare, file.FullPath, localPath, progress);
-        _statusView.Text = result.Success ? $"已下载: {file.Name}" : $"下载失败: {result.Message}";
-        Toast.MakeText(this, result.Success ? $"已下载到 Download/{file.Name}" : result.Message, ToastLength.Short)?.Show();
+        _statusView.Text = result.Success
+            ? string.Format(GetString(Resource.String.downloaded_status), file.Name)
+            : string.Format(GetString(Resource.String.download_failed), result.Message);
+        Toast.MakeText(
+            this,
+            result.Success ? string.Format(GetString(Resource.String.downloaded_to_download), file.Name) : result.Message,
+            ToastLength.Short)?.Show();
     }
 
     private async Task DeleteRemoteFileAsync(FileItem file)
@@ -594,15 +614,15 @@ public class NetworkShareActivity : Activity
         if (_currentShare == null || _networkService == null) return;
 
         var builder = new AlertDialog.Builder(this);
-        builder.SetTitle("删除远程项目");
-        builder.SetMessage($"确定要删除 \"{file.Name}\" 吗？此操作不可恢复。");
-        builder.SetPositiveButton("删除", async (s, e) =>
+        builder.SetTitle(GetString(Resource.String.confirm_delete_remote_title));
+        builder.SetMessage(string.Format(GetString(Resource.String.network_confirm_delete_remote), file.Name));
+        builder.SetPositiveButton(GetString(Resource.String.delete), async (s, e) =>
         {
             var result = await _networkService.DeleteAsync(_currentShare, file.FullPath);
-            Toast.MakeText(this, result.Success ? "已删除" : result.Message, ToastLength.Short)?.Show();
+            Toast.MakeText(this, result.Success ? GetString(Resource.String.delete_success) : result.Message, ToastLength.Short)?.Show();
             await LoadRemoteFilesAsync();
         });
-        builder.SetNegativeButton("取消", (s, e) => { });
+        builder.SetNegativeButton(GetString(Resource.String.cancel), (s, e) => { });
         builder.Create()?.Show();
     }
 
@@ -613,35 +633,42 @@ public class NetworkShareActivity : Activity
 
         if (_currentShare == null || _networkService == null || _remoteFiles.Count == 0)
         {
-            Toast.MakeText(this, "没有可下载的文件", ToastLength.Short)?.Show();
+            Toast.MakeText(this, GetString(Resource.String.network_no_downloadable_files), ToastLength.Short)?.Show();
             return;
         }
 
         var nonDirFiles = _remoteFiles.Where(f => !f.IsDirectory).ToList();
         if (nonDirFiles.Count == 0)
         {
-            Toast.MakeText(this, "没有可下载的文件", ToastLength.Short)?.Show();
+            Toast.MakeText(this, GetString(Resource.String.network_no_downloadable_files), ToastLength.Short)?.Show();
             return;
         }
 
         int success = 0;
         foreach (var file in nonDirFiles)
         {
-            if (_statusView != null) _statusView.Text = $"下载中... {file.Name}";
+            if (_statusView != null) _statusView.Text = string.Format(GetString(Resource.String.network_downloading_item), file.Name);
             var result = await _networkService.DownloadAsync(_currentShare, file.FullPath,
                 Path.Combine(downloadDir, file.Name));
             if (result.Success) success++;
         }
 
-        if (_statusView != null) _statusView.Text = $"下载完成: {success}/{nonDirFiles.Count}";
-        Toast.MakeText(this, $"已下载 {success} 个文件到 Download", ToastLength.Short)?.Show();
+        if (_statusView != null) _statusView.Text = string.Format(GetString(Resource.String.network_download_batch_done), success, nonDirFiles.Count);
+        Toast.MakeText(this, string.Format(GetString(Resource.String.network_download_batch_toast), success), ToastLength.Short)?.Show();
     }
 
     private void ShowNetworkMenu()
     {
-        var options = new[] { "⬆️ 返回上级", "🔄 刷新", "📁 新建远程文件夹", "🏠 在主界面浏览", "🔌 断开连接" };
+        var options = new[]
+        {
+            GetString(Resource.String.network_menu_up),
+            GetString(Resource.String.network_menu_refresh),
+            GetString(Resource.String.network_menu_new_folder),
+            GetString(Resource.String.network_menu_browse_main),
+            GetString(Resource.String.network_menu_disconnect),
+        };
         var builder = new AlertDialog.Builder(this);
-        builder.SetTitle("远程操作");
+        builder.SetTitle(GetString(Resource.String.network_menu_title));
         var adapter = new ArrayAdapter<string>(this, Resource.Layout.item_dialog_menu, Android.Resource.Id.Text1, options);
         builder.SetAdapter(adapter, async (s, e) =>
         {
@@ -665,7 +692,7 @@ public class NetworkShareActivity : Activity
                     break;
             }
         });
-        builder.SetNegativeButton("取消", (s, e) => { });
+        builder.SetNegativeButton(GetString(Resource.String.cancel), (s, e) => { });
         builder.Create()?.Show();
     }
 
@@ -675,14 +702,14 @@ public class NetworkShareActivity : Activity
 
         var input = new EditText(this)
         {
-            Hint = "文件夹名称",
+            Hint = GetString(Resource.String.new_folder_hint),
             TextSize = 22,
         };
 
         var builder = new AlertDialog.Builder(this);
-        builder.SetTitle("📁 新建远程文件夹");
+        builder.SetTitle(GetString(Resource.String.network_new_folder_title));
         builder.SetView(input);
-        builder.SetPositiveButton("确定", async (s, e) =>
+        builder.SetPositiveButton(GetString(Resource.String.ok), async (s, e) =>
         {
             var name = input.Text?.Trim();
             if (!string.IsNullOrEmpty(name))
@@ -690,11 +717,11 @@ public class NetworkShareActivity : Activity
                 var cleanDir = (_currentRemotePath ?? "/").Replace('\\', '/').Trim('/');
                 var targetPath = string.IsNullOrEmpty(cleanDir) ? "/" + name : $"/{cleanDir}/{name}";
                 var res = await _networkService.CreateDirectoryAsync(_currentShare, targetPath);
-                Toast.MakeText(this, res.Success ? "创建成功" : res.Message, ToastLength.Short)?.Show();
+                Toast.MakeText(this, res.Success ? GetString(Resource.String.network_created_success) : res.Message, ToastLength.Short)?.Show();
                 await LoadRemoteFilesAsync();
             }
         });
-        builder.SetNegativeButton("取消", (s, e) => { });
+        builder.SetNegativeButton(GetString(Resource.String.cancel), (s, e) => { });
         builder.Create()?.Show();
     }
 

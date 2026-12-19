@@ -1,5 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using TvFileExplorer.Helpers;
 using TvFileExplorer.Models;
 using TvFileExplorer.Services;
 
@@ -36,7 +37,7 @@ public partial class FileOperationsViewModel : ObservableObject
     public async Task<FileOperationResult> CopyAsync(string source, string destination)
     {
         IsOperationInProgress = true;
-        OperationStatus = "复制中...";
+        OperationStatus = LocaleHelper.GetString(Resource.String.op_copying);
         Progress = 0;
 
         try
@@ -44,11 +45,13 @@ public partial class FileOperationsViewModel : ObservableObject
             var progress = new Progress<double>(p =>
             {
                 Progress = p;
-                OperationStatus = $"复制中... {p:F0}%";
+                OperationStatus = LocaleHelper.GetString(Resource.String.op_copying_progress, $"{p:F0}");
             });
 
             var result = await _fileSystemService.CopyAsync(source, destination, progress);
-            OperationStatus = result.Success ? "复制完成" : $"复制失败: {result.Message}";
+            OperationStatus = result.Success
+                ? LocaleHelper.GetString(Resource.String.op_copy_done)
+                : LocaleHelper.GetString(Resource.String.op_copy_failed, result.Message);
             return result;
         }
         finally
@@ -61,12 +64,14 @@ public partial class FileOperationsViewModel : ObservableObject
     public async Task<FileOperationResult> MoveAsync(string source, string destination)
     {
         IsOperationInProgress = true;
-        OperationStatus = "移动中...";
+        OperationStatus = LocaleHelper.GetString(Resource.String.op_moving);
 
         try
         {
             var result = await _fileSystemService.MoveAsync(source, destination);
-            OperationStatus = result.Success ? "移动完成" : $"移动失败: {result.Message}";
+            OperationStatus = result.Success
+                ? LocaleHelper.GetString(Resource.String.op_move_done)
+                : LocaleHelper.GetString(Resource.String.op_move_failed, result.Message);
             return result;
         }
         finally
@@ -79,12 +84,14 @@ public partial class FileOperationsViewModel : ObservableObject
     public async Task<FileOperationResult> DeleteAsync(string path)
     {
         IsOperationInProgress = true;
-        OperationStatus = "删除中...";
+        OperationStatus = LocaleHelper.GetString(Resource.String.op_deleting);
 
         try
         {
             var result = await _fileSystemService.DeleteAsync(path);
-            OperationStatus = result.Success ? "删除完成" : $"删除失败: {result.Message}";
+            OperationStatus = result.Success
+                ? LocaleHelper.GetString(Resource.String.op_delete_done)
+                : LocaleHelper.GetString(Resource.String.delete_failed, result.Message);
             return result;
         }
         finally
@@ -97,12 +104,14 @@ public partial class FileOperationsViewModel : ObservableObject
     public async Task<FileOperationResult> RenameAsync(string oldPath, string newName)
     {
         IsOperationInProgress = true;
-        OperationStatus = "重命名中...";
+        OperationStatus = LocaleHelper.GetString(Resource.String.op_renaming);
 
         try
         {
             var result = await _fileSystemService.RenameAsync(oldPath, newName);
-            OperationStatus = result.Success ? "重命名完成" : $"重命名失败: {result.Message}";
+            OperationStatus = result.Success
+                ? LocaleHelper.GetString(Resource.String.op_rename_done)
+                : LocaleHelper.GetString(Resource.String.rename_failed, result.Message);
             return result;
         }
         finally
@@ -115,12 +124,14 @@ public partial class FileOperationsViewModel : ObservableObject
     public async Task<FileOperationResult> CreateFolderAsync(string path)
     {
         IsOperationInProgress = true;
-        OperationStatus = "创建文件夹...";
+        OperationStatus = LocaleHelper.GetString(Resource.String.op_creating_folder);
 
         try
         {
             var result = await _fileSystemService.CreateDirectoryAsync(path);
-            OperationStatus = result.Success ? "文件夹已创建" : $"创建失败: {result.Message}";
+            OperationStatus = result.Success
+                ? LocaleHelper.GetString(Resource.String.op_folder_created)
+                : LocaleHelper.GetString(Resource.String.create_failed, result.Message);
             return result;
         }
         finally
@@ -138,14 +149,14 @@ public partial class FileOperationsViewModel : ObservableObject
 
         for (int i = 0; i < fileList.Count; i++)
         {
-            OperationStatus = $"删除中... ({i + 1}/{fileList.Count})";
+            OperationStatus = LocaleHelper.GetString(Resource.String.op_deleting_progress, i + 1, fileList.Count);
             Progress = (double)(i + 1) / fileList.Count * 100;
 
             var result = await _fileSystemService.DeleteAsync(fileList[i].FullPath);
             if (result.Success) successCount++;
         }
 
-        OperationStatus = $"已删除 {successCount}/{fileList.Count} 个项目";
+        OperationStatus = LocaleHelper.GetString(Resource.String.op_deleted_count, successCount, fileList.Count);
         IsOperationInProgress = false;
         return successCount;
     }

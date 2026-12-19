@@ -3,6 +3,7 @@ using System.Net.Sockets;
 using System.Text;
 using System.Text.RegularExpressions;
 using Android.Util;
+using TvFileExplorer.Helpers;
 using TvFileExplorer.Models;
 
 namespace TvFileExplorer.Services;
@@ -79,7 +80,7 @@ public class AndroidFtpService : INetworkShareService
         }
         catch (Exception ex)
         {
-            LastError = $"FTP 扫描失败: {ex.Message}";
+            LastError = LocaleHelper.GetString(Resource.String.ftp_err_scan, ex.Message);
             Log.Error("TvFTP", LastError);
         }
         return hosts;
@@ -115,7 +116,7 @@ public class AndroidFtpService : INetworkShareService
                     var cwdResp = session.SendCommand($"CWD {initialPath}");
                     if (!cwdResp.IsSuccess)
                     {
-                        LastError = $"无法进入初始目录 \"{initialPath}\": {cwdResp.Message}";
+                        LastError = LocaleHelper.GetString(Resource.String.ftp_err_initial_dir, initialPath, cwdResp.Message);
                         return false;
                     }
                 }
@@ -166,7 +167,7 @@ public class AndroidFtpService : INetworkShareService
                 var cwd = session.SendCommand($"CWD {fullFtpPath}");
                 if (!cwd.IsSuccess)
                 {
-                    LastError = $"无法进入目录 \"{fullFtpPath}\": {cwd.Message}";
+                    LastError = LocaleHelper.GetString(Resource.String.ftp_err_enter_dir, fullFtpPath, cwd.Message);
                     return items;
                 }
 
@@ -186,7 +187,7 @@ public class AndroidFtpService : INetworkShareService
                     }
                     else
                     {
-                        LastError = "服务器不支持目录列表命令 (MLSD/LIST)";
+                        LastError = LocaleHelper.GetString(Resource.String.ftp_err_no_list_cmd);
                     }
                 }
 
@@ -197,7 +198,7 @@ public class AndroidFtpService : INetworkShareService
             }
             catch (Exception ex)
             {
-                LastError = $"FTP 读取目录失败: {ex.Message}";
+                LastError = LocaleHelper.GetString(Resource.String.ftp_err_read_dir, ex.Message);
                 Log.Error("TvFTP", LastError);
             }
 
@@ -235,7 +236,7 @@ public class AndroidFtpService : INetworkShareService
                 using var dataClient = session.OpenPassiveDataConnection();
                 var retrResp = session.SendCommand($"RETR {fullFtpPath}");
                 if (!retrResp.IsPreliminary)
-                    return FileOperationResult.Fail($"无法下载文件: {retrResp.Message}");
+                    return FileOperationResult.Fail(LocaleHelper.GetString(Resource.String.ftp_err_cannot_download, retrResp.Message));
 
                 var dir = Path.GetDirectoryName(localPath);
                 if (!string.IsNullOrEmpty(dir) && !Directory.Exists(dir))
@@ -260,18 +261,18 @@ public class AndroidFtpService : INetworkShareService
 
                 var finalResp = session.ReadResponse();
                 if (!finalResp.IsSuccess)
-                    return FileOperationResult.Fail($"下载未完整结束: {finalResp.Message}");
+                    return FileOperationResult.Fail(LocaleHelper.GetString(Resource.String.ftp_err_download_incomplete, finalResp.Message));
 
                 progress?.Report(100);
                 return FileOperationResult.Ok();
             }
             catch (OperationCanceledException)
             {
-                return FileOperationResult.Fail("下载已取消");
+                return FileOperationResult.Fail(LocaleHelper.GetString(Resource.String.ftp_err_download_cancelled));
             }
             catch (Exception ex)
             {
-                return FileOperationResult.Fail("FTP 下载失败", ex.Message);
+                return FileOperationResult.Fail(LocaleHelper.GetString(Resource.String.ftp_err_download_failed), ex.Message);
             }
         }, cancellationToken);
     }
@@ -288,7 +289,7 @@ public class AndroidFtpService : INetworkShareService
             try
             {
                 if (!File.Exists(localPath))
-                    return FileOperationResult.Fail("本地文件不存在");
+                    return FileOperationResult.Fail(LocaleHelper.GetString(Resource.String.ftp_err_local_not_found));
 
                 using var session = OpenSession(shareInfo);
                 var fullFtpPath = CombineFtpPath(shareInfo.ShareName, remotePath);
@@ -297,7 +298,7 @@ public class AndroidFtpService : INetworkShareService
                 using var dataClient = session.OpenPassiveDataConnection();
                 var storResp = session.SendCommand($"STOR {fullFtpPath}");
                 if (!storResp.IsPreliminary)
-                    return FileOperationResult.Fail($"无法上传文件: {storResp.Message}");
+                    return FileOperationResult.Fail(LocaleHelper.GetString(Resource.String.ftp_err_cannot_upload, storResp.Message));
 
                 using (var dataStream = dataClient.GetStream())
                 using (var localStream = new FileStream(localPath, FileMode.Open, FileAccess.Read, FileShare.Read))
@@ -319,18 +320,18 @@ public class AndroidFtpService : INetworkShareService
 
                 var finalResp = session.ReadResponse();
                 if (!finalResp.IsSuccess)
-                    return FileOperationResult.Fail($"上传失败: {finalResp.Message}");
+                    return FileOperationResult.Fail(LocaleHelper.GetString(Resource.String.ftp_err_upload_failed_detail, finalResp.Message));
 
                 progress?.Report(100);
                 return FileOperationResult.Ok();
             }
             catch (OperationCanceledException)
             {
-                return FileOperationResult.Fail("上传已取消");
+                return FileOperationResult.Fail(LocaleHelper.GetString(Resource.String.ftp_err_upload_cancelled));
             }
             catch (Exception ex)
             {
-                return FileOperationResult.Fail("FTP 上传失败", ex.Message);
+                return FileOperationResult.Fail(LocaleHelper.GetString(Resource.String.ftp_err_upload_failed), ex.Message);
             }
         }, cancellationToken);
     }
@@ -346,11 +347,11 @@ public class AndroidFtpService : INetworkShareService
                 var resp = session.SendCommand($"MKD {fullFtpPath}");
                 return resp.IsSuccess
                     ? FileOperationResult.Ok()
-                    : FileOperationResult.Fail($"创建文件夹失败: {resp.Message}");
+                    : FileOperationResult.Fail(LocaleHelper.GetString(Resource.String.ftp_err_create_dir, resp.Message));
             }
             catch (Exception ex)
             {
-                return FileOperationResult.Fail("创建失败", ex.Message);
+                return FileOperationResult.Fail(LocaleHelper.GetString(Resource.String.ftp_err_create_failed), ex.Message);
             }
         });
     }
@@ -372,11 +373,11 @@ public class AndroidFtpService : INetworkShareService
                 var rmdResp = session.SendCommand($"RMD {fullFtpPath}");
                 return rmdResp.IsSuccess
                     ? FileOperationResult.Ok()
-                    : FileOperationResult.Fail($"删除失败: {rmdResp.Message}");
+                    : FileOperationResult.Fail(LocaleHelper.GetString(Resource.String.ftp_err_delete_failed_detail, rmdResp.Message));
             }
             catch (Exception ex)
             {
-                return FileOperationResult.Fail("删除失败", ex.Message);
+                return FileOperationResult.Fail(LocaleHelper.GetString(Resource.String.err_delete_failed), ex.Message);
             }
         });
     }
@@ -394,7 +395,7 @@ public class AndroidFtpService : INetworkShareService
     private static FtpSession OpenSession(NetworkShareInfo shareInfo)
     {
         if (string.IsNullOrWhiteSpace(shareInfo.Host))
-            throw new InvalidOperationException("主机地址不能为空");
+            throw new InvalidOperationException(LocaleHelper.GetString(Resource.String.smb_err_empty_host));
 
         var host = shareInfo.Host.Trim();
         var port = shareInfo.EffectivePort;
@@ -416,11 +417,11 @@ public class AndroidFtpService : INetworkShareService
             {
                 var passResp = session.SendCommand($"PASS {pass}");
                 if (!passResp.IsSuccess)
-                    throw new InvalidOperationException($"FTP 登录失败 ({passResp.Code}): {passResp.Message}");
+                    throw new InvalidOperationException(LocaleHelper.GetString(Resource.String.ftp_err_login_failed, passResp.Code, passResp.Message));
             }
             else if (!userResp.IsSuccess)
             {
-                throw new InvalidOperationException($"FTP 用户名被拒绝 ({userResp.Code}): {userResp.Message}");
+                throw new InvalidOperationException(LocaleHelper.GetString(Resource.String.ftp_err_user_rejected, userResp.Code, userResp.Message));
             }
 
             // 尝试启用 UTF-8 支持中文文件名（不支持的服务器会返回 5xx，安全忽略）
@@ -488,7 +489,7 @@ public class AndroidFtpService : INetworkShareService
             var ar = _controlClient.BeginConnect(_host, _port, null, null);
             if (!ar.AsyncWaitHandle.WaitOne(TimeSpan.FromMilliseconds(ConnectTimeoutMs)))
             {
-                throw new TimeoutException($"连接 {_host}:{_port} 超时");
+                throw new TimeoutException(LocaleHelper.GetString(Resource.String.ftp_err_timeout, _host, _port));
             }
             _controlClient.EndConnect(ar);
             _controlClient.ReceiveTimeout = IoTimeoutMs;
@@ -504,13 +505,13 @@ public class AndroidFtpService : INetworkShareService
 
             var welcome = ReadResponse();
             if (!welcome.IsSuccess)
-                throw new InvalidOperationException($"FTP 服务器拒绝连接: {welcome.Message}");
+                throw new InvalidOperationException(LocaleHelper.GetString(Resource.String.ftp_err_refused, welcome.Message));
         }
 
         public FtpResponse SendCommand(string command)
         {
             if (_writer == null)
-                throw new InvalidOperationException("FTP 控制连接未建立");
+                throw new InvalidOperationException(LocaleHelper.GetString(Resource.String.ftp_err_no_control));
 
             _writer.WriteLine(command);
             return ReadResponse();
@@ -519,13 +520,13 @@ public class AndroidFtpService : INetworkShareService
         public FtpResponse ReadResponse()
         {
             if (_reader == null)
-                throw new InvalidOperationException("FTP 控制连接未建立");
+                throw new InvalidOperationException(LocaleHelper.GetString(Resource.String.ftp_err_no_control));
 
             var sb = new StringBuilder();
             int code = 0;
             string? firstLine = _reader.ReadLine();
             if (firstLine == null)
-                throw new IOException("FTP 服务器已断开连接");
+                throw new IOException(LocaleHelper.GetString(Resource.String.ftp_err_disconnected));
 
             sb.AppendLine(firstLine);
             if (firstLine.Length >= 3 && int.TryParse(firstLine[..3], out code))

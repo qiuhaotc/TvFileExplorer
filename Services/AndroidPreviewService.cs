@@ -1,5 +1,6 @@
 using Android.Content;
 using Android.Content.PM;
+using TvFileExplorer.Helpers;
 
 namespace TvFileExplorer.Services;
 
@@ -139,7 +140,7 @@ public class AndroidPreviewService : IFilePreviewService
                 var content = reader.ReadToEnd();
 
                 if (content.Length > maxChars)
-                    content = content[..maxChars] + "\n\n... (内容过长，已截断)";
+                    content = content[..maxChars] + LocaleHelper.GetString(Resource.String.preview_text_truncated);
 
                 return content;
             }

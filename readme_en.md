@@ -14,6 +14,7 @@ A native **.NET for Android** file manager designed for Android TV / TV boxes, f
 - 🔄 **In-App Update Check** — Check the latest GitHub Release from both the main menu and Settings, view release notes, verify SHA-256 integrity, and download the APK directly to `Download` for installation; Settings displays the app version synced with the release tag
 - 🎮 **TV Remote Optimized** — Custom D-pad boundary control and automatic focus on the first item when entering directories
 - 🎨 **Theme Support** — Instant Light / Dark / Follow System theme switching
+- 🌍 **Multi-Language Support** — Supports English and Simplified Chinese, follows system language by default, and saves manual language selection with instant hot reload
 
 ## 🏗️ Architecture
 

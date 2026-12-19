@@ -43,13 +43,13 @@ public static partial class AppUpdateDialogHelper
 
         if (cts.IsCancellationRequested)
         {
-            Toast.MakeText(activity, "已取消检查更新", ToastLength.Short)?.Show();
+            Toast.MakeText(activity, activity.GetString(Resource.String.update_check_cancelled), ToastLength.Short)?.Show();
             return;
         }
 
         if (!checkResult.Success || checkResult.UpdateInfo == null)
         {
-            ShowCheckFailedDialog(activity, checkResult.ErrorMessage ?? "未知错误");
+            ShowCheckFailedDialog(activity, checkResult.ErrorMessage ?? activity.GetString(Resource.String.update_unknown_error));
             return;
         }
 
@@ -78,7 +78,7 @@ public static partial class AppUpdateDialogHelper
 
         var text = new TextView(activity)
         {
-            Text = "正在连接 GitHub 检查最新版本...",
+            Text = activity.GetString(Resource.String.update_checking_message),
             TextSize = 18
         };
         var lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WrapContent, ViewGroup.LayoutParams.WrapContent)
@@ -88,7 +88,7 @@ public static partial class AppUpdateDialogHelper
         layout.AddView(text, lp);
 
         var builder = new AlertDialog.Builder(activity);
-        builder.SetTitle("🔄 检查更新");
+        builder.SetTitle(activity.GetString(Resource.String.update_checking_title));
         builder.SetView(layout);
         builder.SetCancelable(true);
         builder.SetNegativeButton(activity.GetString(Resource.String.cancel), (s, e) => cts.Cancel());
@@ -103,10 +103,10 @@ public static partial class AppUpdateDialogHelper
         if (IsActivityUnavailable(activity)) return;
 
         var builder = new AlertDialog.Builder(activity);
-        builder.SetTitle("⚠️ 检查更新失败");
+        builder.SetTitle(activity.GetString(Resource.String.update_check_failed_title));
         builder.SetMessage(errorMessage);
-        builder.SetPositiveButton("重试", async (s, e) => await CheckAndPromptUpdateAsync(activity));
-        builder.SetNegativeButton("关闭", (s, e) => { });
+        builder.SetPositiveButton(activity.GetString(Resource.String.retry), async (s, e) => await CheckAndPromptUpdateAsync(activity));
+        builder.SetNegativeButton(activity.GetString(Resource.String.close), (s, e) => { });
         builder.Create()?.Show();
     }
 
@@ -115,11 +115,11 @@ public static partial class AppUpdateDialogHelper
         if (IsActivityUnavailable(activity)) return;
 
         var builder = new AlertDialog.Builder(activity);
-        builder.SetTitle("✅ 已是最新版本");
-        builder.SetMessage(
-            $"当前版本: v{info.CurrentVersion}\n" +
-            $"最新版本: {info.LatestTag}\n\n" +
-            "当前已是最新版本，无需升级。");
+        builder.SetTitle(activity.GetString(Resource.String.update_up_to_date_title));
+        builder.SetMessage(string.Format(
+            activity.GetString(Resource.String.update_up_to_date_message),
+            info.CurrentVersion,
+            info.LatestTag));
         builder.SetPositiveButton(activity.GetString(Resource.String.ok), (s, e) => { });
         builder.Create()?.Show();
     }
@@ -128,38 +128,41 @@ public static partial class AppUpdateDialogHelper
     {
         if (IsActivityUnavailable(activity)) return;
 
-        var sizeText = info.AssetSize > 0 ? FormatFileSize(info.AssetSize) : "未知";
+        var sizeText = info.AssetSize > 0
+            ? FormatFileSize(activity, info.AssetSize)
+            : activity.GetString(Resource.String.unknown);
         var notes = FormatReleaseNotes(info.ReleaseNotes);
 
-        var message =
-            $"当前版本: v{info.CurrentVersion}  →  最新版本: {info.LatestTag}\n" +
-            $"安装包大小: {sizeText}\n" +
-            $"保存位置: Download/TvFileExplorer-{info.LatestTag}.apk";
+        var message = string.Format(
+            activity.GetString(Resource.String.update_available_message),
+            info.CurrentVersion,
+            info.LatestTag,
+            sizeText);
 
         if (!string.IsNullOrWhiteSpace(notes))
         {
-            message += $"\n\n更新内容:\n{notes}";
+            message += string.Format(activity.GetString(Resource.String.update_release_notes_header), notes);
         }
 
         var builder = new AlertDialog.Builder(activity);
-        builder.SetTitle($"🆕 发现新版本 {info.LatestTag}");
+        builder.SetTitle(string.Format(activity.GetString(Resource.String.update_available_title), info.LatestTag));
         builder.SetMessage(message);
 
         if (!string.IsNullOrWhiteSpace(info.DownloadUrl))
         {
-            builder.SetPositiveButton("⬇ 下载并安装", async (s, e) =>
+            builder.SetPositiveButton(activity.GetString(Resource.String.update_btn_download_install), async (s, e) =>
             {
                 await DownloadAndOptionallyInstallAsync(activity, info, installAfterDownload: true);
             });
-            builder.SetNeutralButton("仅下载到 Download", async (s, e) =>
+            builder.SetNeutralButton(activity.GetString(Resource.String.update_btn_download_only), async (s, e) =>
             {
                 await DownloadAndOptionallyInstallAsync(activity, info, installAfterDownload: false);
             });
-            builder.SetNegativeButton("暂不更新", (s, e) => { });
+            builder.SetNegativeButton(activity.GetString(Resource.String.update_btn_not_now), (s, e) => { });
         }
         else
         {
-            builder.SetMessage(message + "\n\n⚠️ 该版本尚未附带可下载的 APK 文件，请稍后再试。");
+            builder.SetMessage(message + activity.GetString(Resource.String.update_no_apk_notice));
             builder.SetPositiveButton(activity.GetString(Resource.String.ok), (s, e) => { });
         }
 
@@ -186,7 +189,7 @@ public static partial class AppUpdateDialogHelper
 
         var txtTarget = new TextView(activity)
         {
-            Text = $"正在下载到 Download/TvFileExplorer-{info.LatestTag}.apk ...",
+            Text = string.Format(activity.GetString(Resource.String.update_downloading_target), info.LatestTag),
             TextSize = 16
         };
         layout.AddView(txtTarget);
@@ -205,7 +208,9 @@ public static partial class AppUpdateDialogHelper
 
         var txtProgress = new TextView(activity)
         {
-            Text = info.AssetSize > 0 ? $"0 B / {FormatFileSize(info.AssetSize)} (0%)" : "正在连接下载服务器...",
+            Text = info.AssetSize > 0
+                ? string.Format(activity.GetString(Resource.String.update_downloading_progress), "0 B", FormatFileSize(activity, info.AssetSize), 0)
+                : activity.GetString(Resource.String.update_downloading_connecting),
             TextSize = 15
         };
         var progressTextLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WrapContent, ViewGroup.LayoutParams.WrapContent)
@@ -215,10 +220,10 @@ public static partial class AppUpdateDialogHelper
         layout.AddView(txtProgress, progressTextLp);
 
         var builder = new AlertDialog.Builder(activity);
-        builder.SetTitle($"⬇ 正在下载 {info.LatestTag}");
+        builder.SetTitle(string.Format(activity.GetString(Resource.String.update_downloading_title), info.LatestTag));
         builder.SetView(layout);
         builder.SetCancelable(false);
-        builder.SetNegativeButton("取消下载", (s, e) => cts.Cancel());
+        builder.SetNegativeButton(activity.GetString(Resource.String.update_btn_cancel_download), (s, e) => cts.Cancel());
 
         var downloadDialog = builder.Create()!;
         downloadDialog.Show();
@@ -235,12 +240,18 @@ public static partial class AppUpdateDialogHelper
                     progressBar.Indeterminate = false;
                     int percent = (int)Math.Round(p.Percentage);
                     progressBar.Progress = Math.Clamp(percent, 0, 100);
-                    txtProgress.Text = $"{FormatFileSize(p.BytesDownloaded)} / {FormatFileSize(p.TotalBytes)} ({percent}%)";
+                    txtProgress.Text = string.Format(
+                        activity.GetString(Resource.String.update_downloading_progress),
+                        FormatFileSize(activity, p.BytesDownloaded),
+                        FormatFileSize(activity, p.TotalBytes),
+                        percent);
                 }
                 else
                 {
                     progressBar.Indeterminate = true;
-                    txtProgress.Text = $"已下载 {FormatFileSize(p.BytesDownloaded)}";
+                    txtProgress.Text = string.Format(
+                        activity.GetString(Resource.String.update_downloading_bytes),
+                        FormatFileSize(activity, p.BytesDownloaded));
                 }
             });
         });
@@ -261,18 +272,18 @@ public static partial class AppUpdateDialogHelper
         {
             if (cts.IsCancellationRequested)
             {
-                Toast.MakeText(activity, "已取消下载", ToastLength.Short)?.Show();
+                Toast.MakeText(activity, activity.GetString(Resource.String.update_download_cancelled), ToastLength.Short)?.Show();
                 return;
             }
 
             var errBuilder = new AlertDialog.Builder(activity);
-            errBuilder.SetTitle("⚠️ 下载失败");
-            errBuilder.SetMessage(downloadResult.ErrorMessage ?? "下载安装包失败");
-            errBuilder.SetPositiveButton("重试", async (s, e) =>
+            errBuilder.SetTitle(activity.GetString(Resource.String.update_download_failed_title));
+            errBuilder.SetMessage(downloadResult.ErrorMessage ?? activity.GetString(Resource.String.update_download_failed_default));
+            errBuilder.SetPositiveButton(activity.GetString(Resource.String.retry), async (s, e) =>
             {
                 await DownloadAndOptionallyInstallAsync(activity, info, installAfterDownload);
             });
-            errBuilder.SetNegativeButton("关闭", (s, e) => { });
+            errBuilder.SetNegativeButton(activity.GetString(Resource.String.close), (s, e) => { });
             errBuilder.Create()?.Show();
             return;
         }
@@ -281,23 +292,28 @@ public static partial class AppUpdateDialogHelper
         if (!installAfterDownload)
         {
             var doneBuilder = new AlertDialog.Builder(activity);
-            doneBuilder.SetTitle("✅ 下载完成");
-            doneBuilder.SetMessage(
-                $"{(downloadResult.ReusedExistingFile ? "本地已存在完整安装包" : "已成功下载最新版本")}：\n{locationLabel}");
-            doneBuilder.SetPositiveButton("立即安装", async (s, e) =>
+            doneBuilder.SetTitle(activity.GetString(Resource.String.update_download_done_title));
+            doneBuilder.SetMessage(string.Format(
+                activity.GetString(downloadResult.ReusedExistingFile
+                    ? Resource.String.update_download_done_reused
+                    : Resource.String.update_download_done_saved),
+                locationLabel));
+            doneBuilder.SetPositiveButton(activity.GetString(Resource.String.update_btn_install_now), async (s, e) =>
             {
                 await InstallDownloadedApkAsync(activity, downloadResult.LocalFilePath, locationLabel);
             });
-            doneBuilder.SetNegativeButton("稍后安装", (s, e) => { });
+            doneBuilder.SetNegativeButton(activity.GetString(Resource.String.update_btn_install_later), (s, e) => { });
             doneBuilder.Create()?.Show();
             return;
         }
 
         Toast.MakeText(
             activity,
-            downloadResult.ReusedExistingFile
-                ? $"使用已下载安装包: {locationLabel}"
-                : $"已下载到 {locationLabel}",
+            string.Format(
+                activity.GetString(downloadResult.ReusedExistingFile
+                    ? Resource.String.update_toast_reused
+                    : Resource.String.update_toast_downloaded),
+                locationLabel),
             ToastLength.Short)?.Show();
 
         await InstallDownloadedApkAsync(activity, downloadResult.LocalFilePath, locationLabel);
@@ -314,15 +330,15 @@ public static partial class AppUpdateDialogHelper
             if (IsActivityUnavailable(activity)) return;
 
             var permBuilder = new AlertDialog.Builder(activity);
-            permBuilder.SetTitle("需要安装权限");
-            permBuilder.SetMessage(
-                $"更新包已保存到:\n{locationLabel}\n\n" +
-                "请在系统设置中允许本应用安装未知来源应用，授权后返回点击「立即安装」或在 Download 目录打开该 APK 即可完成升级。");
-            permBuilder.SetPositiveButton("去设置", (s, e) =>
+            permBuilder.SetTitle(activity.GetString(Resource.String.install_permission_title));
+            permBuilder.SetMessage(string.Format(
+                activity.GetString(Resource.String.update_install_permission_message),
+                locationLabel));
+            permBuilder.SetPositiveButton(activity.GetString(Resource.String.go_to_settings), (s, e) =>
             {
                 installer.RequestInstallPermission();
             });
-            permBuilder.SetNeutralButton("立即安装", async (s, e) =>
+            permBuilder.SetNeutralButton(activity.GetString(Resource.String.update_btn_install_now), async (s, e) =>
             {
                 await InstallDownloadedApkAsync(activity, apkPath, locationLabel);
             });
@@ -331,17 +347,18 @@ public static partial class AppUpdateDialogHelper
             return;
         }
 
-        Toast.MakeText(activity, "正在启动安装程序...", ToastLength.Short)?.Show();
+        Toast.MakeText(activity, activity.GetString(Resource.String.update_launching_installer), ToastLength.Short)?.Show();
         var installResult = await installer.InstallAsync(apkPath);
         if (IsActivityUnavailable(activity)) return;
 
         if (!installResult.Success)
         {
             var failBuilder = new AlertDialog.Builder(activity);
-            failBuilder.SetTitle("⚠️ 启动安装失败");
-            failBuilder.SetMessage(
-                $"{installResult.Message}\n\n" +
-                $"安装包已保存在 {locationLabel}，您可以直接在文件管理器中打开安装。");
+            failBuilder.SetTitle(activity.GetString(Resource.String.update_install_failed_title));
+            failBuilder.SetMessage(string.Format(
+                activity.GetString(Resource.String.update_install_failed_message),
+                installResult.Message,
+                locationLabel));
             failBuilder.SetPositiveButton(activity.GetString(Resource.String.ok), (s, e) => { });
             failBuilder.Create()?.Show();
         }
@@ -361,9 +378,9 @@ public static partial class AppUpdateDialogHelper
         return cleaned;
     }
 
-    private static string FormatFileSize(long bytes)
+    private static string FormatFileSize(Activity activity, long bytes)
     {
-        if (bytes < 0) return "未知";
+        if (bytes < 0) return activity.GetString(Resource.String.unknown);
         if (bytes < 1024) return $"{bytes} B";
         if (bytes < 1024 * 1024) return $"{bytes / 1024.0:F1} KB";
         if (bytes < 1024L * 1024 * 1024) return $"{bytes / (1024.0 * 1024.0):F2} MB";

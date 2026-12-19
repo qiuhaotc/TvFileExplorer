@@ -1,3 +1,4 @@
+using TvFileExplorer.Helpers;
 using TvFileExplorer.Models;
 using Android.Content;
 using Android.OS;
@@ -122,13 +123,13 @@ public class AndroidFileService : IFileSystemService
 
                             string displayName;
                             if (isInternal)
-                                displayName = "内部存储";
+                                displayName = LocaleHelper.GetString(Resource.String.internal_storage);
                             else if (!string.IsNullOrEmpty(description))
                                 displayName = description;
                             else if (!string.IsNullOrEmpty(volume.Uuid))
                                 displayName = $"USB ({volume.Uuid})";
                             else
-                                displayName = "外部存储";
+                                displayName = LocaleHelper.GetString(Resource.String.external_storage);
 
                             if (!drives.Any(d => d.FullPath == volumePath))
                             {
@@ -157,7 +158,7 @@ public class AndroidFileService : IFileSystemService
                 {
                     drives.Add(new FileItem
                     {
-                        Name = "内部存储",
+                        Name = LocaleHelper.GetString(Resource.String.internal_storage),
                         FullPath = primaryStorage.AbsolutePath ?? "/storage/emulated/0",
                         IsDirectory = true,
                     });
@@ -178,7 +179,7 @@ public class AndroidFileService : IFileSystemService
                         {
                             drives.Add(new FileItem
                             {
-                                Name = file.Name ?? "外部存储",
+                                Name = file.Name ?? LocaleHelper.GetString(Resource.String.external_storage),
                                 FullPath = file.AbsolutePath ?? string.Empty,
                                 IsDirectory = true,
                             });
@@ -222,7 +223,7 @@ public class AndroidFileService : IFileSystemService
                 var destFile = new Java.IO.File(destination);
 
                 if (!srcFile.Exists())
-                    return FileOperationResult.Fail("源文件不存在");
+                    return FileOperationResult.Fail(LocaleHelper.GetString(Resource.String.err_source_not_found));
 
                 if (srcFile.IsDirectory)
                 {
@@ -238,7 +239,7 @@ public class AndroidFileService : IFileSystemService
             }
             catch (Exception ex)
             {
-                return FileOperationResult.Fail("复制失败", ex.Message);
+                return FileOperationResult.Fail(LocaleHelper.GetString(Resource.String.err_copy_failed), ex.Message);
             }
         }, cancellationToken);
     }
@@ -253,16 +254,16 @@ public class AndroidFileService : IFileSystemService
                 var destFile = new Java.IO.File(destination);
 
                 if (!srcFile.Exists())
-                    return FileOperationResult.Fail("源文件不存在");
+                    return FileOperationResult.Fail(LocaleHelper.GetString(Resource.String.err_source_not_found));
 
                 bool success = srcFile.RenameTo(destFile);
                 return success
                     ? FileOperationResult.Ok()
-                    : FileOperationResult.Fail("移动失败，请尝试复制后删除");
+                    : FileOperationResult.Fail(LocaleHelper.GetString(Resource.String.err_move_try_copy));
             }
             catch (Exception ex)
             {
-                return FileOperationResult.Fail("移动失败", ex.Message);
+                return FileOperationResult.Fail(LocaleHelper.GetString(Resource.String.err_move_failed), ex.Message);
             }
         });
     }
@@ -275,16 +276,16 @@ public class AndroidFileService : IFileSystemService
             {
                 var file = new Java.IO.File(path);
                 if (!file.Exists())
-                    return FileOperationResult.Fail("文件不存在");
+                    return FileOperationResult.Fail(LocaleHelper.GetString(Resource.String.err_file_not_found));
 
                 bool success = DeleteRecursive(file);
                 return success
                     ? FileOperationResult.Ok()
-                    : FileOperationResult.Fail("删除失败");
+                    : FileOperationResult.Fail(LocaleHelper.GetString(Resource.String.err_delete_failed));
             }
             catch (Exception ex)
             {
-                return FileOperationResult.Fail("删除失败", ex.Message);
+                return FileOperationResult.Fail(LocaleHelper.GetString(Resource.String.err_delete_failed), ex.Message);
             }
         });
     }
@@ -297,22 +298,22 @@ public class AndroidFileService : IFileSystemService
             {
                 var oldFile = new Java.IO.File(oldPath);
                 if (!oldFile.Exists())
-                    return FileOperationResult.Fail("文件不存在");
+                    return FileOperationResult.Fail(LocaleHelper.GetString(Resource.String.err_file_not_found));
 
                 var parentDir = oldFile.ParentFile;
                 var newFile = new Java.IO.File(parentDir, newName);
 
                 if (newFile.Exists())
-                    return FileOperationResult.Fail("目标名称已存在");
+                    return FileOperationResult.Fail(LocaleHelper.GetString(Resource.String.err_target_exists));
 
                 bool success = oldFile.RenameTo(newFile);
                 return success
                     ? FileOperationResult.Ok()
-                    : FileOperationResult.Fail("重命名失败");
+                    : FileOperationResult.Fail(LocaleHelper.GetString(Resource.String.err_rename_failed));
             }
             catch (Exception ex)
             {
-                return FileOperationResult.Fail("重命名失败", ex.Message);
+                return FileOperationResult.Fail(LocaleHelper.GetString(Resource.String.err_rename_failed), ex.Message);
             }
         });
     }
@@ -325,16 +326,16 @@ public class AndroidFileService : IFileSystemService
             {
                 var dir = new Java.IO.File(path);
                 if (dir.Exists())
-                    return FileOperationResult.Fail("文件夹已存在");
+                    return FileOperationResult.Fail(LocaleHelper.GetString(Resource.String.err_folder_exists));
 
                 bool success = dir.Mkdirs();
                 return success
                     ? FileOperationResult.Ok()
-                    : FileOperationResult.Fail("创建文件夹失败");
+                    : FileOperationResult.Fail(LocaleHelper.GetString(Resource.String.err_create_folder_failed));
             }
             catch (Exception ex)
             {
-                return FileOperationResult.Fail("创建文件夹失败", ex.Message);
+                return FileOperationResult.Fail(LocaleHelper.GetString(Resource.String.err_create_folder_failed), ex.Message);
             }
         });
     }

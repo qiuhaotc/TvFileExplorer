@@ -16,6 +16,7 @@ public static class AppPreferences
     private const string KeyDefaultGridView = "DefaultGridView";
     private const string KeyDebugEnabled = "DebugEnabled";
     private const string KeyThemeMode = "ThemeMode";
+    private const string KeyLanguageMode = "LanguageMode";
     private const string KeySavedNetworkShares = "SavedNetworkSharesJson";
 
     private static ISharedPreferences GetPrefs(Context context)
@@ -96,6 +97,18 @@ public static class AppPreferences
         editor.Commit();
     }
 
+    public static string GetLanguageMode(Context context)
+    {
+        return GetPrefs(context).GetString(KeyLanguageMode, "System") ?? "System";
+    }
+
+    public static void SetLanguageMode(Context context, string languageMode)
+    {
+        var editor = GetPrefs(context).Edit()!;
+        editor.PutString(KeyLanguageMode, languageMode);
+        editor.Commit();
+    }
+
     public static string GetSavedNetworkSharesJson(Context context)
     {
         return GetPrefs(context).GetString(KeySavedNetworkShares, "[]") ?? "[]";
@@ -116,7 +129,8 @@ public static class AppPreferences
         bool showHidden,
         bool defaultGridView,
         bool debugEnabled,
-        string themeMode)
+        string themeMode,
+        string languageMode)
     {
         var editor = GetPrefs(context).Edit()!;
         editor.PutString(KeySortMode, sortMode);
@@ -125,6 +139,7 @@ public static class AppPreferences
         editor.PutBoolean(KeyDefaultGridView, defaultGridView);
         editor.PutBoolean(KeyDebugEnabled, debugEnabled);
         editor.PutString(KeyThemeMode, themeMode);
+        editor.PutString(KeyLanguageMode, languageMode);
         editor.Commit();
     }
 }

@@ -1,5 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using TvFileExplorer.Helpers;
 using TvFileExplorer.Models;
 using TvFileExplorer.Services;
 
@@ -50,7 +51,7 @@ public partial class PreviewViewModel : ObservableObject
     private int _currentImageIndex = -1;
 
     [ObservableProperty]
-    private string _title = "预览";
+    private string _title = LocaleHelper.GetString(Resource.String.preview_title);
 
     /// <summary>加载预览</summary>
     public async Task LoadPreviewAsync(string filePath)
@@ -144,11 +145,11 @@ public partial class PreviewViewModel : ObservableObject
         try
         {
             var content = await _previewService.ReadTextContentAsync(filePath);
-            TextContent = content ?? "无法读取文件内容";
+            TextContent = content ?? LocaleHelper.GetString(Resource.String.preview_text_error);
         }
         catch
         {
-            TextContent = "无法读取文件内容";
+            TextContent = LocaleHelper.GetString(Resource.String.preview_text_error);
         }
     }
 }

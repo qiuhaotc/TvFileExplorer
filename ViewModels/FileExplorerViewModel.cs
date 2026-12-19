@@ -138,7 +138,7 @@ public partial class FileExplorerViewModel : ObservableObject
 
     /// <summary>状态信息文本</summary>
     [ObservableProperty]
-    private string _statusText = "就绪";
+    private string _statusText = LocaleHelper.GetString(Resource.String.ready);
 
     /// <summary>剩余空间</summary>
     [ObservableProperty]
@@ -188,8 +188,8 @@ public partial class FileExplorerViewModel : ObservableObject
 
         IsLoading = true;
         StatusText = IsBrowsingNetwork
-            ? $"正在读取 {ActiveNetworkShare!.DisplayName}..."
-            : "加载中...";
+            ? LocaleHelper.GetString(Resource.String.reading_share, ActiveNetworkShare!.DisplayName)
+            : LocaleHelper.GetString(Resource.String.loading);
 
         try
         {
@@ -217,8 +217,8 @@ public partial class FileExplorerViewModel : ObservableObject
                 IsAtRoot = false;
                 FreeSpaceText = $"{ActiveNetworkShare.ProtocolTag} · {ActiveNetworkShare.Host}";
                 StatusText = !string.IsNullOrEmpty(_networkShareService.LastError) && files.Count == 0
-                    ? $"加载失败: {_networkShareService.LastError}"
-                    : $"{files.Count} 个项目";
+                    ? LocaleHelper.GetString(Resource.String.network_load_failed, _networkShareService.LastError)
+                    : LocaleHelper.GetString(Resource.String.items_count, files.Count);
             }
             else
             {
@@ -249,16 +249,16 @@ public partial class FileExplorerViewModel : ObservableObject
                 try
                 {
                     var freeSpace = await _fileSystemService.GetFreeSpaceAsync(CurrentPath);
-                    FreeSpaceText = $"剩余: {Models.FileSizeConverter.FormatSize(freeSpace)}";
+                    FreeSpaceText = LocaleHelper.GetString(Resource.String.free_space, Models.FileSizeConverter.FormatSize(freeSpace));
                 }
                 catch { FreeSpaceText = string.Empty; }
 
-                StatusText = $"{files.Count} 个项目";
+                StatusText = LocaleHelper.GetString(Resource.String.items_count, files.Count);
             }
         }
         catch (Exception ex)
         {
-            StatusText = $"加载失败: {ex.Message}";
+            StatusText = LocaleHelper.GetString(Resource.String.network_load_failed, ex.Message);
         }
         finally
         {
@@ -274,9 +274,10 @@ public partial class FileExplorerViewModel : ObservableObject
         {
             var shortcuts = new List<FileItem>();
             var drives = await _fileSystemService.GetDrivesAsync();
+            var localStorageLabel = LocaleHelper.GetString(Resource.String.local_storage);
             foreach (var d in drives)
             {
-                d.Subtitle = "本地存储";
+                d.Subtitle = localStorageLabel;
                 shortcuts.Add(d);
             }
 
@@ -313,7 +314,7 @@ public partial class FileExplorerViewModel : ObservableObject
             _lastLocalPath = CurrentPath;
 
         IsLoading = true;
-        StatusText = $"正在连接 {share.ProtocolTag} {share.DisplayName}...";
+        StatusText = LocaleHelper.GetString(Resource.String.connecting_share, share.ProtocolTag, share.DisplayName);
 
         try
         {
@@ -322,7 +323,9 @@ public partial class FileExplorerViewModel : ObservableObject
 
             if (!connected)
             {
-                StatusText = $"连接失败: {_networkShareService.LastError ?? "请检查地址与凭据"}";
+                StatusText = LocaleHelper.GetString(
+                    Resource.String.network_connect_failed,
+                    _networkShareService.LastError ?? LocaleHelper.GetString(Resource.String.network_connect_failed_default));
                 return false;
             }
 
@@ -345,7 +348,7 @@ public partial class FileExplorerViewModel : ObservableObject
         var share = _networkShareStore.GetById(shareId);
         if (share == null)
         {
-            StatusText = "未找到该网络共享配置";
+            StatusText = LocaleHelper.GetString(Resource.String.share_config_not_found);
             return false;
         }
         return await OpenNetworkShareAsync(share);
@@ -519,7 +522,7 @@ public partial class FileExplorerViewModel : ObservableObject
         if (!HasClipboardFiles || ClipboardFiles.Count == 0 || ClipboardOperation == null) return;
 
         IsLoading = true;
-        StatusText = "粘贴中...";
+        StatusText = LocaleHelper.GetString(Resource.String.pasting);
 
         try
         {
@@ -538,7 +541,7 @@ public partial class FileExplorerViewModel : ObservableObject
                     // 网络 -> 本地：下载
                     if (file.IsDirectory)
                     {
-                        result = FileOperationResult.Fail("暂不支持直接复制远程文件夹");
+                        result = FileOperationResult.Fail(LocaleHelper.GetString(Resource.String.err_remote_folder_copy_unsupported));
                     }
                     else
                     {
@@ -553,7 +556,7 @@ public partial class FileExplorerViewModel : ObservableObject
                     // 本地 -> 网络：上传
                     if (file.IsDirectory)
                     {
-                        result = FileOperationResult.Fail("暂不支持直接上传文件夹");
+                        result = FileOperationResult.Fail(LocaleHelper.GetString(Resource.String.err_folder_upload_unsupported));
                     }
                     else
                     {
@@ -574,23 +577,25 @@ public partial class FileExplorerViewModel : ObservableObject
                 }
                 else
                 {
-                    result = FileOperationResult.Fail("暂不支持网络共享间直接复制");
+                    result = FileOperationResult.Fail(LocaleHelper.GetString(Resource.String.err_share_to_share_copy_unsupported));
                 }
 
                 if (result.Success) successCount++;
                 else failCount++;
 
-                StatusText = $"粘贴中... ({i + 1}/{ClipboardFiles.Count})";
+                StatusText = LocaleHelper.GetString(Resource.String.pasting_progress, i + 1, ClipboardFiles.Count);
             }
 
-            StatusText = $"粘贴完成: {successCount} 成功{(failCount > 0 ? $", {failCount} 失败" : "")}";
+            StatusText = failCount > 0
+                ? LocaleHelper.GetString(Resource.String.paste_done_with_fail, successCount, failCount)
+                : LocaleHelper.GetString(Resource.String.paste_done, successCount);
 
             if (isMove)
                 ClearClipboard();
         }
         catch (Exception ex)
         {
-            StatusText = $"粘贴失败: {ex.Message}";
+            StatusText = LocaleHelper.GetString(Resource.String.paste_failed, ex.Message);
         }
         finally
         {

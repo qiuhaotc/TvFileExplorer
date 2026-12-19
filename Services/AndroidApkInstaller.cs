@@ -4,6 +4,7 @@ using Android.Content.PM;
 using Android.OS;
 using Android.Provider;
 using AndroidX.Core.Content;
+using TvFileExplorer.Helpers;
 
 namespace TvFileExplorer.Services;
 
@@ -27,7 +28,7 @@ public class AndroidApkInstaller : IApkInstallerService
             {
                 var file = new Java.IO.File(apkPath);
                 if (!file.Exists())
-                    return ApkInstallResult.Fail("APK 文件不存在");
+                    return ApkInstallResult.Fail(LocaleHelper.GetString(Resource.String.err_apk_not_found));
 
                 // TV/Android 通用方案：使用 Intent 拉起系统安装器界面
                 // PackageInstaller Session API 在 TV 上会静默失败（commit 不报错但不安装）
@@ -38,7 +39,7 @@ public class AndroidApkInstaller : IApkInstallerService
             catch (Exception ex)
             {
                 Android.Util.Log.Error("TvFileExplorer", $"安装失败: {ex}");
-                return ApkInstallResult.Fail($"安装失败: {ex.Message}");
+                return ApkInstallResult.Fail(LocaleHelper.GetString(Resource.String.install_failed, ex.Message));
             }
         });
     }
@@ -102,7 +103,7 @@ public class AndroidApkInstaller : IApkInstallerService
         }
 
         if (uri == null)
-            throw new InvalidOperationException("无法为 APK 文件创建 content URI");
+            throw new InvalidOperationException(LocaleHelper.GetString(Resource.String.err_apk_uri_failed));
 
         var intent = new Intent(Intent.ActionView);
         intent.SetDataAndType(uri, "application/vnd.android.package-archive");

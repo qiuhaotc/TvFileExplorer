@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using TvFileExplorer.Helpers;
 using TvFileExplorer.Models;
 using TvFileExplorer.Services;
 
@@ -34,7 +35,7 @@ public partial class NetworkShareViewModel : ObservableObject
     private bool _isConnected;
 
     [ObservableProperty]
-    private string _statusText = "未连接";
+    private string _statusText = LocaleHelper.GetString(Resource.String.network_status_disconnected);
 
     [ObservableProperty]
     private string _username = "guest";
@@ -53,18 +54,17 @@ public partial class NetworkShareViewModel : ObservableObject
     private async Task ScanNetworkAsync()
     {
         IsScanning = true;
-        StatusText = "扫描中...";
+        StatusText = LocaleHelper.GetString(Resource.String.vm_scanning);
 
         try
         {
-            // TODO: 第五阶段实现 - 使用 SMBLibrary 进行 NetBIOS 广播
             var hosts = await _networkService.ScanNetworkAsync();
             DiscoveredHosts = new ObservableCollection<NetworkShareInfo>(hosts);
-            StatusText = $"发现 {hosts.Count} 台主机";
+            StatusText = LocaleHelper.GetString(Resource.String.vm_found_hosts, hosts.Count);
         }
         catch (Exception ex)
         {
-            StatusText = $"扫描失败: {ex.Message}";
+            StatusText = LocaleHelper.GetString(Resource.String.network_scan_failed, ex.Message);
         }
         finally
         {
@@ -78,12 +78,12 @@ public partial class NetworkShareViewModel : ObservableObject
     {
         if (string.IsNullOrWhiteSpace(HostInput))
         {
-            StatusText = "请输入主机地址";
+            StatusText = LocaleHelper.GetString(Resource.String.vm_enter_host);
             return;
         }
 
         IsScanning = true;
-        StatusText = "连接中...";
+        StatusText = LocaleHelper.GetString(Resource.String.network_status_connecting);
 
         try
         {
@@ -100,7 +100,7 @@ public partial class NetworkShareViewModel : ObservableObject
             {
                 IsConnected = true;
                 SelectedShare = shareInfo;
-                StatusText = "已连接";
+                StatusText = LocaleHelper.GetString(Resource.String.network_status_connected);
 
                 // 如果未指定共享名，先列出可用共享
                 if (string.IsNullOrEmpty(shareInfo.ShareName))
@@ -117,12 +117,12 @@ public partial class NetworkShareViewModel : ObservableObject
             }
             else
             {
-                StatusText = "连接失败，请检查地址和凭据";
+                StatusText = LocaleHelper.GetString(Resource.String.network_connect_failed_default);
             }
         }
         catch (Exception ex)
         {
-            StatusText = $"连接失败: {ex.Message}";
+            StatusText = LocaleHelper.GetString(Resource.String.network_connect_failed, ex.Message);
         }
         finally
         {
@@ -140,7 +140,7 @@ public partial class NetworkShareViewModel : ObservableObject
             IsConnected = false;
             SelectedShare = null;
             RemoteFiles.Clear();
-            StatusText = "已断开";
+            StatusText = LocaleHelper.GetString(Resource.String.vm_disconnected);
         }
     }
 
@@ -154,11 +154,11 @@ public partial class NetworkShareViewModel : ObservableObject
         {
             var files = await _networkService.GetFilesAsync(SelectedShare, RemotePath);
             RemoteFiles = new ObservableCollection<FileItem>(files);
-            StatusText = $"{files.Count} 个项目";
+            StatusText = LocaleHelper.GetString(Resource.String.items_count, files.Count);
         }
         catch (Exception ex)
         {
-            StatusText = $"加载失败: {ex.Message}";
+            StatusText = LocaleHelper.GetString(Resource.String.network_load_failed, ex.Message);
         }
     }
 
@@ -168,17 +168,19 @@ public partial class NetworkShareViewModel : ObservableObject
         if (SelectedShare == null) return false;
 
         IsScanning = true;
-        StatusText = "下载中...";
+        StatusText = LocaleHelper.GetString(Resource.String.vm_downloading);
 
         try
         {
             var progress = new Progress<double>(p =>
             {
-                StatusText = $"下载中... {p:F0}%";
+                StatusText = LocaleHelper.GetString(Resource.String.vm_downloading_progress, $"{p:F0}");
             });
 
             var result = await _networkService.DownloadAsync(SelectedShare, remotePath, localPath, progress);
-            StatusText = result.Success ? "下载完成" : $"下载失败: {result.Message}";
+            StatusText = result.Success
+                ? LocaleHelper.GetString(Resource.String.vm_download_done)
+                : LocaleHelper.GetString(Resource.String.download_failed, result.Message);
             return result.Success;
         }
         finally
@@ -193,17 +195,19 @@ public partial class NetworkShareViewModel : ObservableObject
         if (SelectedShare == null) return false;
 
         IsScanning = true;
-        StatusText = "上传中...";
+        StatusText = LocaleHelper.GetString(Resource.String.vm_uploading);
 
         try
         {
             var progress = new Progress<double>(p =>
             {
-                StatusText = $"上传中... {p:F0}%";
+                StatusText = LocaleHelper.GetString(Resource.String.vm_uploading_progress, $"{p:F0}");
             });
 
             var result = await _networkService.UploadAsync(SelectedShare, localPath, remotePath, progress);
-            StatusText = result.Success ? "上传完成" : $"上传失败: {result.Message}";
+            StatusText = result.Success
+                ? LocaleHelper.GetString(Resource.String.vm_upload_done)
+                : LocaleHelper.GetString(Resource.String.vm_upload_failed, result.Message);
             return result.Success;
         }
         finally
