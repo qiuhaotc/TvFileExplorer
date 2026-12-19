@@ -28,6 +28,7 @@ public class SettingsActivity : Activity
     private CheckBox? _checkDefaultGridView;
     private CheckBox? _checkDebugEnabled;
     private Button? _btnClose;
+    private TextView? _txtAppVersion;
 
     private bool _isInitializing = true;
     private int _selectedSortIndex;
@@ -54,6 +55,11 @@ public class SettingsActivity : Activity
         _checkDefaultGridView = FindViewById<CheckBox>(Resource.Id.checkDefaultGridView)!;
         _checkDebugEnabled = FindViewById<CheckBox>(Resource.Id.checkDebugEnabled)!;
         _btnClose = FindViewById<Button>(Resource.Id.btnSettingsClose)!;
+        _txtAppVersion = FindViewById<TextView>(Resource.Id.txtAppVersion);
+        if (_txtAppVersion != null)
+        {
+            _txtAppVersion.Text = $"版本 {GetAppVersionTag()}";
+        }
 
         // 排序方式下拉
         var sortOptions = new[] { "按名称", "按大小", "按日期", "按类型" };
@@ -241,6 +247,35 @@ public class SettingsActivity : Activity
 
     /// <summary>读取主题模式</summary>
     public static string GetThemeMode(Context context) => AppPreferences.GetThemeMode(context);
+
+    private string GetAppVersionTag()
+    {
+        try
+        {
+            PackageInfo? info = OperatingSystem.IsAndroidVersionAtLeast(33)
+                ? PackageManager?.GetPackageInfo(PackageName!, PackageManager.PackageInfoFlags.Of(0L))
+#pragma warning disable CA1422
+                : PackageManager?.GetPackageInfo(PackageName!, 0);
+#pragma warning restore CA1422
+
+            var versionName = info?.VersionName?.Trim();
+            if (!string.IsNullOrEmpty(versionName))
+            {
+                return versionName.StartsWith('v') || versionName.StartsWith('V')
+                    ? versionName
+                    : $"v{versionName}";
+            }
+        }
+        catch
+        {
+            // 回退至程序集版本号
+        }
+
+        var assemblyVersion = typeof(SettingsActivity).Assembly.GetName().Version;
+        return assemblyVersion != null
+            ? $"v{assemblyVersion.Major}.{assemblyVersion.Minor}.{Math.Max(0, assemblyVersion.Build)}"
+            : "v0.0.0";
+    }
 
     public override bool OnKeyDown(Keycode keyCode, KeyEvent? e)
     {

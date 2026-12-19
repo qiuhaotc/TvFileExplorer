@@ -228,10 +228,12 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="TV 文件管理器" />
-                <TextView style="@style/TvLabel.Small"
+                <TextView
+                    android:id="@+id/txtAppVersion"
+                    style="@style/TvLabel.Small"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="版本 1.0"
+                    android:text="版本"
                     android:layout_marginTop="4dp" />
                 <TextView style="@style/TvLabel.Small"
                     android:layout_width="wrap_content"
