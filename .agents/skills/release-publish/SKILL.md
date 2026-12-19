@@ -1,6 +1,6 @@
 ---
 name: release-publish
-description: 在 TvFileExplorer 包含功能/代码修改或上次发布失败后推送到远程时，强制根据本地提交自动计算三段式版本号（vMAJOR.MINOR.PATCH）、同步 csproj 与程序版本、生成发布报告并自动打 tag 推送以触发 GitHub Actions 发布流程（纯文档/规则改动且上次发布成功时无需打 tag；未推送的本地开发期间不要提前升版本）。USE FOR：在本仓库推送包含功能/代码改动的提交、上次发布失败后重新发版、打 tag、生成版本报告、准备发布提交；判断改动属于大/中/小版本。DO NOT USE FOR：只读版本历史查询、尚未准备推送/发版的本地开发修改、上次发布成功且仅修改文档/skills/规则的推送。
+description: 在 TvFileExplorer 包含功能/代码修改或上次发布失败后推送到远程时，强制根据本地提交自动计算三段式版本号（vMAJOR.MINOR.PATCH）、同步 csproj 与程序版本、功能更新时同步更新 README（readme.md/readme_en.md）、生成发布报告并自动打 tag 推送以触发 GitHub Actions 发布流程（纯文档/规则改动且上次发布成功时无需打 tag；未推送的本地开发期间不要提前升版本）。USE FOR：在本仓库推送包含功能/代码改动的提交、上次发布失败后重新发版、打 tag、生成版本报告、准备发布提交；判断改动属于大/中/小版本。DO NOT USE FOR：只读版本历史查询、尚未准备推送/发版的本地开发修改、上次发布成功且仅修改文档/skills/规则的推送。
 ---
 
 # TvFileExplorer 版本发布与远程推送规则
@@ -38,11 +38,12 @@ description: 在 TvFileExplorer 包含功能/代码修改或上次发布失败�
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
 ```
 
-### 1. 检查工作区并提交本地改动
+### 1. 检查工作区、同步 README 并提交本地改动
 
 1. 运行 `git status -sb` 与 `git branch --show-current`，确认不在 detached HEAD 状态。
-2. 如果工作区仍有属于本次发布的未提交改动，先审查 `git diff --stat` 并提交到本地分支（推荐使用 Conventional Commits 前缀如 `feat:`、`fix:`、`refactor:`，严禁提交 `*.keystore`、密钥或 `bin/`/`obj/` 产物）。
-3. 执行 `git fetch origin --tags` 同步远端标签，防止 tag 冲突。
+2. **功能更新必同步 README**：若自上次发布以来包含**功能更新**（新增功能、显著界面/交互变更、架构或发布流程变化），提交前**必须同步更新** `readme.md` 与 `readme_en.md` 中的对应功能特性或使用说明，确保文档与程序能力保持一致。
+3. 如果工作区仍有属于本次发布的未提交改动，先审查 `git diff --stat` 并提交到本地分支（推荐使用 Conventional Commits 前缀如 `feat:`、`fix:`、`refactor:`、`docs:`，严禁提交 `*.keystore`、密钥或 `bin/`/`obj/` 产物）。
+4. 执行 `git fetch origin --tags` 同步远端标签，防止 tag 冲突。
 
 ### 2. 预览版本计划与发布报告
 

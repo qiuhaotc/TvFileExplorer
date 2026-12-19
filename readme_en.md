@@ -11,6 +11,7 @@ A native **.NET for Android** file manager designed for Android TV / TV boxes, f
 - 🌐 **Network Shares (SMB & FTP)** — Supports SMB1/2/3 and a zero-dependency native FTP client; LAN discovery, automatic credential persistence pinned to the main sidebar, remote browsing, download, upload, delete, and remote APK install
 - 🖼️ **File Preview** — Built-in preview for images, audio, video, and text files, plus opening via system apps
 - 📦 **APK Installer** — Inspect APK metadata and install local APK packages directly
+- 🔄 **In-App Update Check** — Check the latest GitHub Release from both the main menu and Settings, view release notes, verify SHA-256 integrity, and download the APK directly to `Download` for installation; Settings displays the app version synced with the release tag
 - 🎮 **TV Remote Optimized** — Custom D-pad boundary control and automatic focus on the first item when entering directories
 - 🎨 **Theme Support** — Instant Light / Dark / Follow System theme switching
 
