@@ -7,11 +7,15 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'Version (e.g. v1.0.0) when manually dispatching'
-        required: false
+        description: 'Release tag in vMAJOR.MINOR.PATCH format (e.g. v1.0.0)'
+        required: true
 
 permissions:
-  contents: write
+  contents: read
+
+concurrency:
+  group: android-release
+  cancel-in-progress: false
 
 env:
   DOTNET_NOLOGO: true
@@ -20,97 +24,373 @@ env:
   PackageFormat: apk
   APP_PROJECT: TvFileExplorer.csproj
   OUTPUT_DIR: artifacts/android
-  ANDROID_KEYSTORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASS }}
-  ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-  ANDROID_KEY_ALIAS_PASS: ${{ secrets.ANDROID_KEY_ALIAS_PASS }}
 
 jobs:
-  build-release:
+  validate:
     runs-on: ubuntu-latest
-
+    timeout-minutes: 5
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
+      - name: Validate release scripts and SemVer rules
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          foreach ($relPath in @('build/New-ReleasePlan.ps1', 'build/Publish-Release.ps1')) {
+            $scriptPath = Join-Path $env:GITHUB_WORKSPACE $relPath
+            $tokens = $null
+            $parseErrors = $null
+            $null = [Management.Automation.Language.Parser]::ParseFile($scriptPath, [ref]$tokens, [ref]$parseErrors)
+            if ($parseErrors.Count -ne 0) {
+              throw "$relPath syntax error: " + ($parseErrors.Message -join [Environment]::NewLine)
+            }
+          }
+
+          $planScript = Join-Path $env:GITHUB_WORKSPACE 'build/New-ReleasePlan.ps1'
+          $patchPlan = & $planScript -BaseTag 'v0.1' -Commits @('fix: resolve focus jump on folder open')
+          if ($patchPlan.NextTag -ne 'v0.1.1' -or $patchPlan.BumpLevel -ne 'patch') {
+            throw "Expected v0.1.1 (patch), got $($patchPlan.NextTag) ($($patchPlan.BumpLevel))"
+          }
+
+          $minorPlan = & $planScript -BaseTag 'v1.2.3' -Commits @('feat: add file size and timestamps in list view', 'fix: typo')
+          if ($minorPlan.NextTag -ne 'v1.3.0' -or $minorPlan.BumpLevel -ne 'minor') {
+            throw "Expected v1.3.0 (minor), got $($minorPlan.NextTag) ($($minorPlan.BumpLevel))"
+          }
+
+          $majorPlan = & $planScript -BaseTag 'v1.2.3' -Commits @('feat!: redesign storage architecture')
+          if ($majorPlan.NextTag -ne 'v2.0.0' -or $majorPlan.BumpLevel -ne 'major') {
+            throw "Expected v2.0.0 (major), got $($majorPlan.NextTag) ($($majorPlan.BumpLevel))"
+          }
+
+          [xml]$project = Get-Content -LiteralPath $env:APP_PROJECT -Raw
+          if ($null -eq $project.SelectSingleNode('/Project/PropertyGroup/ApplicationId')) {
+            throw 'ApplicationId is missing in project file.'
+          }
+          if ($null -eq $project.SelectSingleNode('/Project/PropertyGroup/ApplicationDisplayVersion')) {
+            throw 'ApplicationDisplayVersion is missing in project file.'
+          }
+
+  prepare:
+    needs: validate
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      release_tag: ${{ steps.resolve.outputs.release_tag }}
+      app_version: ${{ steps.resolve.outputs.app_version }}
+      version_code: ${{ steps.resolve.outputs.version_code }}
+      source_commit: ${{ steps.resolve.outputs.source_commit }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Resolve and verify release version
+        id: resolve
+        shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REQUESTED_RELEASE_TAG: ${{ inputs.version }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $releaseTag = if ($env:GITHUB_EVENT_NAME -eq 'push') {
+            "$env:GITHUB_REF_NAME".Trim()
+          } else {
+            "$env:REQUESTED_RELEASE_TAG".Trim()
+          }
+
+          if ($releaseTag -notmatch '^v(?<Version>\d+\.\d+\.\d+)$') {
+            throw "Release tag '$releaseTag' must match semantic version format vMAJOR.MINOR.PATCH (e.g. v1.0.0)."
+          }
+          $appVersion = $Matches['Version']
+
+          # 校验 TvFileExplorer.csproj 中的 ApplicationDisplayVersion 与 tag 一致（防漏升版本）
+          [xml]$project = Get-Content -LiteralPath $env:APP_PROJECT -Raw
+          $csprojVersion = $project.SelectSingleNode('/Project/PropertyGroup/ApplicationDisplayVersion')?.InnerText?.Trim()
+          if ($csprojVersion -ne $appVersion) {
+            throw "ApplicationDisplayVersion in $env:APP_PROJECT ('$csprojVersion') does not match release tag '$releaseTag' (expected '$appVersion'). Run ./build/Publish-Release.ps1 to bump version and tag together."
+          }
+
+          $headers = @{
+            Authorization          = "Bearer $env:GITHUB_TOKEN"
+            Accept                 = 'application/vnd.github+json'
+            'User-Agent'           = 'TvFileExplorer-release'
+            'X-GitHub-Api-Version' = '2022-11-28'
+          }
+          $repositoryApi = "https://api.github.com/repos/$env:GITHUB_REPOSITORY"
+
+          $existingReleaseStatus = 0
+          $null = Invoke-RestMethod -Uri "$repositoryApi/releases/tags/$releaseTag" -Headers $headers -SkipHttpErrorCheck -StatusCodeVariable existingReleaseStatus -TimeoutSec 60
+          if ($existingReleaseStatus -eq 200) {
+            throw "Release $releaseTag already exists; existing releases will not be overwritten."
+          }
+          if ($existingReleaseStatus -ne 404) {
+            throw "Release lookup failed with HTTP $existingReleaseStatus."
+          }
+
+          $sourceCommit = git rev-parse HEAD
+          if ($LASTEXITCODE -ne 0) { throw 'Failed to resolve source commit.' }
+
+          $tagStatus = 0
+          $tagReference = Invoke-RestMethod -Uri "$repositoryApi/git/ref/tags/$releaseTag" -Headers $headers -SkipHttpErrorCheck -StatusCodeVariable tagStatus -TimeoutSec 60
+          if ($tagStatus -eq 200) {
+            $tagObject = $tagReference.object
+            while ($tagObject.type -eq 'tag') {
+              $annotatedTag = Invoke-RestMethod -Uri "$repositoryApi/git/tags/$($tagObject.sha)" -Headers $headers -TimeoutSec 60
+              $tagObject = $annotatedTag.object
+            }
+            if ($tagObject.type -ne 'commit' -or $tagObject.sha -ne $sourceCommit) {
+              throw 'The existing release tag points to another commit. Select that tag as the workflow ref.'
+            }
+          } elseif ($tagStatus -ne 404) {
+            throw "Tag lookup failed with HTTP $tagStatus."
+          }
+
+          $versionCode = [long]$env:GITHUB_RUN_NUMBER + 1
+          if ($versionCode -gt 2100000000) {
+            throw 'The Android versionCode limit has been reached.'
+          }
+
+          "release_tag=$releaseTag" >> $env:GITHUB_OUTPUT
+          "app_version=$appVersion" >> $env:GITHUB_OUTPUT
+          "version_code=$versionCode" >> $env:GITHUB_OUTPUT
+          "source_commit=$sourceCommit" >> $env:GITHUB_OUTPUT
+          "Building $releaseTag (versionName=$appVersion, versionCode=$versionCode, commit=$sourceCommit)." >> $env:GITHUB_STEP_SUMMARY
+
+  build-release:
+    needs: prepare
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: write
+    env:
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      ANDROID_KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+      ANDROID_KEYSTORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASS }}
+      ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+      ANDROID_KEY_ALIAS_PASS: ${{ secrets.ANDROID_KEY_ALIAS_PASS }}
+      RELEASE_TAG: ${{ needs.prepare.outputs.release_tag }}
+      APP_DISPLAY_VERSION: ${{ needs.prepare.outputs.app_version }}
+      APP_VERSION_CODE: ${{ needs.prepare.outputs.version_code }}
+      SOURCE_COMMIT: ${{ needs.prepare.outputs.source_commit }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.prepare.outputs.source_commit }}
+          fetch-depth: 0
+
+      - name: Decode keystore (if configured)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if (-not [string]::IsNullOrWhiteSpace($env:ANDROID_KEYSTORE_B64)) {
+            foreach ($secretName in @('ANDROID_KEYSTORE_PASS', 'ANDROID_KEY_ALIAS', 'ANDROID_KEY_ALIAS_PASS')) {
+              if ([string]::IsNullOrWhiteSpace([Environment]::GetEnvironmentVariable($secretName))) {
+                throw "ANDROID_KEYSTORE_B64 is set, but required signing secret is missing: $secretName"
+              }
+            }
+            $keystorePath = Join-Path $env:GITHUB_WORKSPACE 'tvfileexplorer.keystore'
+            [IO.File]::WriteAllBytes($keystorePath, [Convert]::FromBase64String($env:ANDROID_KEYSTORE_B64))
+            'HAS_KEYSTORE=true' >> $env:GITHUB_ENV
+          } else {
+            Write-Warning 'ANDROID_KEYSTORE_B64 is not configured; building without release keystore.'
+            'HAS_KEYSTORE=false' >> $env:GITHUB_ENV
+          }
 
       - name: Setup .NET
         uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '10.0.x'
 
-      - name: Install Android workload (current SDK only)
-        run: |
-          set -e
-          SDK_VER=$(dotnet --version)
-          echo "Installing android workload for SDK $SDK_VER"
-          dotnet workload install android --source https://api.nuget.org/v3/index.json
-          dotnet workload list | grep android || true
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
 
-      - name: Decode keystore (optional)
-        run: |
-          set -e
-          if [ -n "${{ secrets.ANDROID_KEYSTORE_B64 }}" ]; then
-            KEYSTORE_PATH="tvfileexplorer.keystore"
-            echo "Decoding keystore to $KEYSTORE_PATH"
-            echo "${{ secrets.ANDROID_KEYSTORE_B64 }}" | base64 -d > "$KEYSTORE_PATH"
-            ls -l "$KEYSTORE_PATH"
-            echo "ANDROID_KEYSTORE=$KEYSTORE_PATH" >> $GITHUB_ENV
-            echo "HAS_KEYSTORE=true" >> $GITHUB_ENV
-          else
-            echo "No keystore secret provided, build will be unsigned (debug style)."
-            echo "HAS_KEYSTORE=false" >> $GITHUB_ENV
-          fi
+      - name: Install Android workload
+        run: dotnet workload install android --source https://api.nuget.org/v3/index.json
 
       - name: Restore
-        run: dotnet restore $APP_PROJECT
+        run: dotnet restore "$APP_PROJECT" -p:Configuration="$Configuration"
 
       - name: Publish APK
+        shell: pwsh
         run: |
-          mkdir -p "$OUTPUT_DIR"
-          if [ "$HAS_KEYSTORE" = "true" ]; then
-            SIGN_ARGS=(
-              /p:AndroidKeyStore=true
-              /p:AndroidSigningStorePass=$ANDROID_KEYSTORE_PASS
-              /p:AndroidSigningKeyAlias=$ANDROID_KEY_ALIAS
-              /p:AndroidSigningKeyPass=$ANDROID_KEY_ALIAS_PASS
-            )
-          else
-            SIGN_ARGS=(/p:AndroidKeyStore=false)
-          fi
-          echo "Using SIGN_ARGS=${SIGN_ARGS[@]}"
-          dotnet publish $APP_PROJECT \
-            -c $Configuration \
-            -f $Framework \
-            /p:AndroidPackageFormat=$PackageFormat \
-            /p:RunAotCompilation=false \
-            -o $OUTPUT_DIR \
-            ${SIGN_ARGS[@]}
-          echo "Publish directory contents:"
-          ls -l $OUTPUT_DIR
+          $ErrorActionPreference = 'Stop'
+          New-Item -ItemType Directory -Path $env:OUTPUT_DIR -Force | Out-Null
 
-      - name: Locate artifact
-        id: find_apk
+          $publishArgs = @(
+            'publish', $env:APP_PROJECT,
+            '--no-restore',
+            '-c', $env:Configuration,
+            '-f', $env:Framework,
+            "-p:AndroidPackageFormat=$env:PackageFormat",
+            '-p:RunAotCompilation=false',
+            '-p:AndroidEnableProfiledAot=false',
+            "-p:ApplicationVersion=$env:APP_VERSION_CODE",
+            "-p:ApplicationDisplayVersion=$env:APP_DISPLAY_VERSION",
+            '-o', $env:OUTPUT_DIR
+          )
+
+          if ($env:HAS_KEYSTORE -eq 'true') {
+            $publishArgs += @(
+              '-p:AndroidKeyStore=true',
+              "-p:AndroidSigningStorePass=$env:ANDROID_KEYSTORE_PASS",
+              "-p:AndroidSigningKeyAlias=$env:ANDROID_KEY_ALIAS",
+              "-p:AndroidSigningKeyPass=$env:ANDROID_KEY_ALIAS_PASS"
+            )
+          } else {
+            $publishArgs += @('-p:AndroidKeyStore=false')
+          }
+
+          & dotnet @publishArgs
+          if ($LASTEXITCODE -ne 0) { throw "APK publish failed (exit $LASTEXITCODE)." }
+
+      - name: Verify APK metadata and build release notes
+        id: verify_apk
+        shell: pwsh
         run: |
-          APK=$(find "$OUTPUT_DIR" -maxdepth 1 -type f -name 'com.qiuhaotc.tvfileexplorer-Signed.apk' | head -n 1)
-          if [ -z "$APK" ]; then APK=$(find "$OUTPUT_DIR" -maxdepth 1 -type f -name '*Signed.apk' | head -n 1); fi
-          if [ -z "$APK" ]; then APK=$(find "$OUTPUT_DIR" -maxdepth 1 -type f -name '*.apk' | head -n 1); fi
-          if [ -z "$APK" ]; then echo "No APK found in $OUTPUT_DIR"; ls -R "$OUTPUT_DIR" || true; exit 1; fi
-          echo "apk=$APK" >> $GITHUB_OUTPUT
-          echo "Found APK: $APK"
+          $ErrorActionPreference = 'Stop'
+          $apks = @(Get-ChildItem -LiteralPath $env:OUTPUT_DIR -Filter '*Signed.apk' -File)
+          if ($apks.Count -eq 0) {
+            $apks = @(Get-ChildItem -LiteralPath $env:OUTPUT_DIR -Filter '*.apk' -File)
+          }
+          if ($apks.Count -ne 1) {
+            Get-ChildItem -LiteralPath $env:OUTPUT_DIR | Format-Table Name, Length
+            throw "Expected exactly one APK in $env:OUTPUT_DIR, found $($apks.Count)."
+          }
+
+          $apk = $apks[0]
+          $androidSdk = $env:ANDROID_HOME
+          if ([string]::IsNullOrWhiteSpace($androidSdk)) { $androidSdk = $env:ANDROID_SDK_ROOT }
+          if (-not [string]::IsNullOrWhiteSpace($androidSdk)) {
+            $aapt2 = Get-ChildItem -LiteralPath (Join-Path $androidSdk 'build-tools') -Filter aapt2 -File -Recurse -ErrorAction SilentlyContinue |
+              Sort-Object FullName -Descending | Select-Object -First 1
+            if ($null -ne $aapt2) {
+              $badging = & $aapt2.FullName dump badging $apk.FullName
+              if ($LASTEXITCODE -ne 0) { throw 'Failed to read APK version metadata via aapt2.' }
+              $metadata = [regex]::Match(($badging -join "`n"), "(?m)^package: .*versionCode='(?<Code>\d+)' versionName='(?<Name>[^']*)'")
+              if (-not $metadata.Success -or
+                  $metadata.Groups['Code'].Value -ne $env:APP_VERSION_CODE -or
+                  $metadata.Groups['Name'].Value -ne $env:APP_DISPLAY_VERSION) {
+                throw "APK metadata mismatch: expected code=$($env:APP_VERSION_CODE), name=$($env:APP_DISPLAY_VERSION); got $($metadata.Value)"
+              }
+            }
+          }
+
+          $apkSha256 = (Get-FileHash -LiteralPath $apk.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+          $metadataPath = Join-Path $env:OUTPUT_DIR 'release-metadata.json'
+          [ordered]@{
+            releaseTag                = $env:RELEASE_TAG
+            applicationDisplayVersion = $env:APP_DISPLAY_VERSION
+            applicationVersion        = [long]$env:APP_VERSION_CODE
+            sourceCommit              = $env:SOURCE_COMMIT
+            apkFileName               = $apk.Name
+            apkSha256                 = $apkSha256
+          } | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath $metadataPath -Encoding UTF8
+
+          # 优先读取 annotated tag 中附带的发布报告
+          $tagMessage = (& git tag -l --format='%(contents)' $env:RELEASE_TAG | Out-String).Trim()
+          $hasTagReport = -not [string]::IsNullOrWhiteSpace($tagMessage)
+          $bodyLines = [System.Collections.Generic.List[string]]::new()
+          if ($hasTagReport) {
+            $bodyLines.Add($tagMessage)
+            $bodyLines.Add('')
+            $bodyLines.Add('---')
+            $bodyLines.Add('')
+          }
+          $bodyLines.Add("### 构建信息")
+          $bodyLines.Add("- 版本: ``$env:RELEASE_TAG`` (versionName: ``$env:APP_DISPLAY_VERSION``, versionCode: ``$env:APP_VERSION_CODE``)")
+          $bodyLines.Add("- 提交: ``$env:SOURCE_COMMIT``")
+          $bodyLines.Add("- APK: ``$($apk.Name)``")
+          $bodyLines.Add("- SHA-256: ``$apkSha256``")
+          $bodyLines.Add('')
+          $bodyLines.Add("<!-- tvfileexplorer-run-id: $env:GITHUB_RUN_ID -->")
+
+          $notesPath = Join-Path $env:OUTPUT_DIR 'release-notes.md'
+          $utf8NoBom = [System.Text.UTF8Encoding]::new($false)
+          [IO.File]::WriteAllText($notesPath, ($bodyLines -join "`n"), $utf8NoBom)
+
+          "apk=$($apk.FullName)" >> $env:GITHUB_OUTPUT
+          "metadata=$metadataPath" >> $env:GITHUB_OUTPUT
+          "notes=$notesPath" >> $env:GITHUB_OUTPUT
+          "generate_notes=$(if ($hasTagReport) { 'false' } else { 'true' })" >> $env:GITHUB_OUTPUT
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
           name: tvfileexplorer-apk
-          path: ${{ steps.find_apk.outputs.apk }}
+          path: |
+            ${{ steps.verify_apk.outputs.apk }}
+            ${{ steps.verify_apk.outputs.metadata }}
           if-no-files-found: error
 
-      - name: Create Release
+      - name: Upload release files to a draft
+        id: draft
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ github.ref_name || inputs.version }}
-          name: Release ${{ github.ref_name || inputs.version }}
-          draft: false
+          tag_name: ${{ needs.prepare.outputs.release_tag }}
+          target_commitish: ${{ needs.prepare.outputs.source_commit }}
+          name: TvFileExplorer ${{ needs.prepare.outputs.release_tag }}
+          draft: true
           prerelease: false
-          files: ${{ steps.find_apk.outputs.apk }}
+          generate_release_notes: ${{ steps.verify_apk.outputs.generate_notes == 'true' }}
+          body_path: ${{ steps.verify_apk.outputs.notes }}
+          fail_on_unmatched_files: true
+          files: |
+            ${{ steps.verify_apk.outputs.apk }}
+            ${{ steps.verify_apk.outputs.metadata }}
+
+      - name: Publish the completed release
+        shell: pwsh
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_ID: ${{ steps.draft.outputs.id }}
+          APK_PATH: ${{ steps.verify_apk.outputs.apk }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $headers = @{
+            Authorization          = "Bearer $env:GITHUB_TOKEN"
+            Accept                 = 'application/vnd.github+json'
+            'User-Agent'           = 'TvFileExplorer-release'
+            'X-GitHub-Api-Version' = '2022-11-28'
+          }
+          $releaseUri = "https://api.github.com/repos/$env:GITHUB_REPOSITORY/releases/$env:RELEASE_ID"
+          $release = Invoke-RestMethod -Uri $releaseUri -Headers $headers -TimeoutSec 60
+
+          foreach ($assetName in @([IO.Path]::GetFileName($env:APK_PATH), 'release-metadata.json')) {
+            $assets = @($release.assets | Where-Object { $_.name -eq $assetName -and $_.state -eq 'uploaded' -and $_.size -gt 0 })
+            if ($assets.Count -ne 1) {
+              throw "Release asset is incomplete: $assetName"
+            }
+          }
+
+          $patchBody = @{ draft = $false; make_latest = 'true' } | ConvertTo-Json
+          $null = Invoke-RestMethod -Method Patch -Uri $releaseUri -Headers $headers -ContentType 'application/json' -Body $patchBody -TimeoutSec 60
+          "Published TvFileExplorer $env:RELEASE_TAG." >> $env:GITHUB_STEP_SUMMARY
+
+      - name: Remove this run's failed draft
+        if: failure()
+        shell: pwsh
+        run: |
+          $headers = @{
+            Authorization          = "Bearer $env:GITHUB_TOKEN"
+            Accept                 = 'application/vnd.github+json'
+            'User-Agent'           = 'TvFileExplorer-release'
+            'X-GitHub-Api-Version' = '2022-11-28'
+          }
+          $repositoryApi = "https://api.github.com/repos/$env:GITHUB_REPOSITORY"
+          try {
+            $status = 0
+            $release = Invoke-RestMethod -Uri "$repositoryApi/releases/tags/$env:RELEASE_TAG" -Headers $headers -SkipHttpErrorCheck -StatusCodeVariable status -TimeoutSec 60
+            if ($status -eq 200 -and $release.draft -and "$($release.body)".Contains("<!-- tvfileexplorer-run-id: $env:GITHUB_RUN_ID -->")) {
+              $null = Invoke-RestMethod -Method Delete -Uri "$repositoryApi/releases/$($release.id)" -Headers $headers -TimeoutSec 60
+            }
+          } catch {
+            Write-Warning 'Failed to clean up draft release. Please remove it manually before retrying.'
+          }
+
+      - name: Remove signing keystore
+        if: always()
+        shell: pwsh
+        run: Remove-Item -LiteralPath tvfileexplorer.keystore -Force -ErrorAction SilentlyContinue
