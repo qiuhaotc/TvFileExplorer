@@ -987,6 +987,10 @@ public class MainActivity : Activity
         var downloadDir = Path.Combine(localDir, "Download");
         var localPath = Path.Combine(downloadDir, file.Name);
 
+        // 目标位置已有同名文件时先列出本地/远程大小与日期差异，确认后再覆盖
+        if (!await DownloadConflictHelper.ConfirmOverwriteIfExistsAsync(this, localPath, file))
+            return null;
+
         ShowToast(string.Format(GetString(Resource.String.download_starting), file.Name));
         if (_statusText != null) _statusText.Text = string.Format(GetString(Resource.String.downloading_file), file.Name);
 

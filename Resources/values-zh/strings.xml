@@ -98,6 +98,9 @@
     <string name="downloaded_to_download" formatted="false">已下载到 Download/{0}</string>
     <string name="downloaded_status" formatted="false">已下载: {0}</string>
     <string name="download_failed" formatted="false">下载失败: {0}</string>
+    <string name="download_overwrite_title">⚠️ 文件已存在</string>
+    <string name="download_overwrite_message" formatted="false">{0} 已存在于目标文件夹。\n\n本地文件: {1} · {2}\n远程文件: {3} · {4}\n\n是否覆盖本地文件？</string>
+    <string name="download_overwrite_confirm">覆盖</string>
 
     <!-- APK & Permissions -->
     <string name="selected_file" formatted="false">已选择: {0}</string>

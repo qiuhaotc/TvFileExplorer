@@ -593,6 +593,10 @@ public class NetworkShareActivity : Activity
         var localDir = Android.OS.Environment.ExternalStorageDirectory?.AbsolutePath ?? "/storage/emulated/0";
         var localPath = Path.Combine(localDir, "Download", file.Name);
 
+        // 目标位置已有同名文件时先列出本地/远程大小与日期差异，确认后再覆盖
+        if (!await DownloadConflictHelper.ConfirmOverwriteIfExistsAsync(this, localPath, file))
+            return;
+
         _statusView!.Text = string.Format(GetString(Resource.String.downloading_file), file.Name);
         var progress = new Progress<double>(p =>
         {
@@ -647,9 +651,13 @@ public class NetworkShareActivity : Activity
         int success = 0;
         foreach (var file in nonDirFiles)
         {
+            var destPath = Path.Combine(downloadDir, file.Name);
+            // 目标位置已有同名文件时逐个确认是否覆盖，取消则跳过该文件
+            if (!await DownloadConflictHelper.ConfirmOverwriteIfExistsAsync(this, destPath, file))
+                continue;
+
             if (_statusView != null) _statusView.Text = string.Format(GetString(Resource.String.network_downloading_item), file.Name);
-            var result = await _networkService.DownloadAsync(_currentShare, file.FullPath,
-                Path.Combine(downloadDir, file.Name));
+            var result = await _networkService.DownloadAsync(_currentShare, file.FullPath, destPath);
             if (result.Success) success++;
         }
 

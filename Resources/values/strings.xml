@@ -98,6 +98,9 @@
     <string name="downloaded_to_download" formatted="false">Saved to Download/{0}</string>
     <string name="downloaded_status" formatted="false">Downloaded: {0}</string>
     <string name="download_failed" formatted="false">Download failed: {0}</string>
+    <string name="download_overwrite_title">⚠️ File Already Exists</string>
+    <string name="download_overwrite_message" formatted="false">{0} already exists in the target folder.\n\nLocal file: {1} · {2}\nRemote file: {3} · {4}\n\nOverwrite the local file?</string>
+    <string name="download_overwrite_confirm">Overwrite</string>
 
     <!-- APK & Permissions -->
     <string name="selected_file" formatted="false">Selected: {0}</string>
