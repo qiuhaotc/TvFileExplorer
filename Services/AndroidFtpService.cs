@@ -22,33 +22,33 @@ public class AndroidFtpService : INetworkShareService
 
     public string? LastError { get; private set; }
 
-    public Task<List<NetworkShareInfo>> ScanNetworkAsync(CancellationToken cancellationToken = default)
+    public async Task<List<NetworkShareInfo>> ScanNetworkAsync(CancellationToken cancellationToken = default)
     {
-        return Task.Run(() =>
+        var hosts = new List<NetworkShareInfo>();
+        try
         {
-            var hosts = new List<NetworkShareInfo>();
-            try
+            var localIp = AndroidSmbService.GetLocalIPAddress();
+            var localIpStr = localIp?.ToString();
+            if (string.IsNullOrEmpty(localIpStr)) return hosts;
+
+            var parts = localIpStr.Split('.');
+            if (parts.Length != 4) return hosts;
+
+            var prefix = $"{parts[0]}.{parts[1]}.{parts[2]}.";
+            using var semaphore = new SemaphoreSlim(64, 64);
+            var tasks = new List<Task>(254);
+
+            for (int i = 1; i <= 254; i++)
             {
-                var localIp = AndroidSmbService.GetLocalIPAddress();
-                if (localIp == null) return hosts;
+                var testIp = $"{prefix}{i}";
+                if (testIp == localIpStr) continue;
 
-                var parts = localIp.ToString().Split('.');
-                if (parts.Length == 4)
+                tasks.Add(Task.Run(async () =>
                 {
-                    var prefix = $"{parts[0]}.{parts[1]}.{parts[2]}.";
-                    var options = new ParallelOptions
+                    await semaphore.WaitAsync(cancellationToken).ConfigureAwait(false);
+                    try
                     {
-                        MaxDegreeOfParallelism = 32,
-                        CancellationToken = cancellationToken
-                    };
-
-                    Parallel.For(1, 255, options, i =>
-                    {
-                        if (cancellationToken.IsCancellationRequested) return;
-                        var testIp = $"{prefix}{i}";
-                        if (testIp == localIp.ToString()) return;
-
-                        if (AndroidSmbService.TryDetectTcpPort(testIp, 21, 350))
+                        if (await TryDetectTcpPortAsync(testIp, 21, 500, cancellationToken).ConfigureAwait(false))
                         {
                             lock (hosts)
                             {
@@ -62,18 +62,43 @@ public class AndroidFtpService : INetworkShareService
                                 });
                             }
                         }
-                    });
-                }
+                    }
+                    finally
+                    {
+                        semaphore.Release();
+                    }
+                }, cancellationToken));
+            }
 
-                hosts = hosts.OrderBy(h => h.Host, StringComparer.OrdinalIgnoreCase).ToList();
-            }
-            catch (Exception ex)
-            {
-                LastError = $"FTP 扫描失败: {ex.Message}";
-                Log.Error("TvFTP", LastError);
-            }
-            return hosts;
-        }, cancellationToken);
+            await Task.WhenAll(tasks).ConfigureAwait(false);
+            hosts = hosts.OrderBy(h => h.Host, StringComparer.OrdinalIgnoreCase).ToList();
+        }
+        catch (OperationCanceledException)
+        {
+            // 扫描取消
+        }
+        catch (Exception ex)
+        {
+            LastError = $"FTP 扫描失败: {ex.Message}";
+            Log.Error("TvFTP", LastError);
+        }
+        return hosts;
+    }
+
+    private static async Task<bool> TryDetectTcpPortAsync(string ip, int port, int timeoutMs, CancellationToken cancellationToken)
+    {
+        try
+        {
+            using var tcp = new TcpClient();
+            using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            timeoutCts.CancelAfter(timeoutMs);
+            await tcp.ConnectAsync(ip, port, timeoutCts.Token).ConfigureAwait(false);
+            return tcp.Connected;
+        }
+        catch
+        {
+            return false;
+        }
     }
 
     public Task<bool> ConnectAsync(NetworkShareInfo shareInfo)
@@ -600,6 +625,7 @@ public class AndroidFtpService : INetworkShareService
             bool isDir = false;
             long size = 0;
             DateTime modified = DateTime.MinValue;
+            DateTime created = DateTime.MinValue;
 
             foreach (var fact in factsPart.Split(';', StringSplitOptions.RemoveEmptyEntries))
             {
@@ -630,6 +656,14 @@ public class AndroidFtpService : INetworkShareService
                         modified = dt.ToLocalTime();
                     }
                 }
+                else if (key == "create" && val.Length >= 14)
+                {
+                    if (DateTime.TryParseExact(val[..14], "yyyyMMddHHmmss", CultureInfo.InvariantCulture,
+                        DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal, out var dt))
+                    {
+                        created = dt.ToLocalTime();
+                    }
+                }
             }
 
             if (string.IsNullOrEmpty(name)) continue;
@@ -641,6 +675,7 @@ public class AndroidFtpService : INetworkShareService
                 IsDirectory = isDir,
                 Size = isDir ? 0 : size,
                 LastModified = modified,
+                CreatedTime = created,
                 IsHidden = name.StartsWith('.'),
                 NetworkShareId = shareInfo.Id,
                 NetworkProtocol = NetworkProtocol.Ftp,

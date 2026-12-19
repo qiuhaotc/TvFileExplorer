@@ -179,7 +179,8 @@ public class NetworkShareActivity : Activity
             new List<FileItem>(),
             isGridView: false,
             onItemClick: OnRemoteFileClicked,
-            onItemLongClick: OnRemoteFileLongClicked);
+            onItemLongClick: OnRemoteFileLongClicked,
+            showDetailedMeta: true);
         _fileRecyclerView!.SetAdapter(_fileAdapter);
         TvFocusHelper.SetupForTv(_fileRecyclerView);
         _fileRecyclerView.SetLayoutManager(new TvLinearLayoutManager(this, _fileRecyclerView)

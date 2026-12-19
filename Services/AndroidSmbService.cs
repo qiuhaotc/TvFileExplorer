@@ -367,15 +367,21 @@ public class AndroidSmbService : INetworkShareService
                 bool isDir = (entry.FileAttributes & SmbFileAttributes.Directory) == SmbFileAttributes.Directory;
                 string virtualPath = BuildVirtualPath(shareInfo, actualShare, relativeSubPath, entry.FileName);
 
+                var lastModified = entry.LastWriteTime != DateTime.MinValue
+                    ? NormalizeLocalTime(entry.LastWriteTime)
+                    : (entry.CreationTime != DateTime.MinValue ? NormalizeLocalTime(entry.CreationTime) : DateTime.MinValue);
+                var createdTime = entry.CreationTime != DateTime.MinValue
+                    ? NormalizeLocalTime(entry.CreationTime)
+                    : DateTime.MinValue;
+
                 files.Add(new FileItem
                 {
                     Name = entry.FileName,
                     FullPath = virtualPath,
                     IsDirectory = isDir,
                     Size = isDir ? 0 : entry.EndOfFile,
-                    LastModified = entry.LastWriteTime != DateTime.MinValue
-                        ? entry.LastWriteTime
-                        : (entry.CreationTime != DateTime.MinValue ? entry.CreationTime : DateTime.MinValue),
+                    LastModified = lastModified,
+                    CreatedTime = createdTime,
                     IsHidden = (entry.FileAttributes & SmbFileAttributes.Hidden) == SmbFileAttributes.Hidden,
                     NetworkShareId = shareInfo.Id,
                     NetworkProtocol = NetworkProtocol.Smb,
@@ -1010,6 +1016,12 @@ public class AndroidSmbService : INetworkShareService
         }
     }
 
+    private static DateTime NormalizeLocalTime(DateTime value)
+    {
+        if (value == DateTime.MinValue) return DateTime.MinValue;
+        return value.Kind == DateTimeKind.Utc ? value.ToLocalTime() : value;
+    }
+
     private static void SafeDisconnect(ISMBClient? client)
     {
         if (client == null) return;
@@ -1037,20 +1049,54 @@ public class AndroidSmbService : INetworkShareService
     {
         try
         {
+            IPAddress? fallbackPrivate = null;
+            IPAddress? fallbackAny = null;
+
             foreach (var ni in NetworkInterface.GetAllNetworkInterfaces())
             {
                 if (ni.NetworkInterfaceType == NetworkInterfaceType.Loopback) continue;
                 if (ni.OperationalStatus != OperationalStatus.Up) continue;
 
+                var ifName = (ni.Name ?? string.Empty).ToLowerInvariant();
+                bool isVirtualOrCellular =
+                    ifName.StartsWith("tun") ||
+                    ifName.StartsWith("tap") ||
+                    ifName.StartsWith("ppp") ||
+                    ifName.StartsWith("rmnet") ||
+                    ifName.StartsWith("ccmni") ||
+                    ifName.StartsWith("pdp") ||
+                    ifName.StartsWith("docker") ||
+                    ifName.StartsWith("veth");
+
                 foreach (var ip in ni.GetIPProperties().UnicastAddresses)
                 {
-                    if (ip.Address.AddressFamily == AddressFamily.InterNetwork &&
-                        !IPAddress.IsLoopback(ip.Address))
-                    {
-                        return ip.Address;
-                    }
+                    var addr = ip.Address;
+                    if (addr.AddressFamily != AddressFamily.InterNetwork || IPAddress.IsLoopback(addr))
+                        continue;
+
+                    var bytes = addr.GetAddressBytes();
+                    // 跳过链路本地地址 169.254.x.x
+                    if (bytes[0] == 169 && bytes[1] == 254)
+                        continue;
+
+                    bool isLanPrivate =
+                        (bytes[0] == 192 && bytes[1] == 168) ||
+                        (bytes[0] == 10) ||
+                        (bytes[0] == 172 && bytes[1] >= 16 && bytes[1] <= 31);
+
+                    if (!isVirtualOrCellular && bytes[0] == 192 && bytes[1] == 168)
+                        return addr;
+
+                    if (!isVirtualOrCellular && isLanPrivate && fallbackPrivate == null)
+                        fallbackPrivate = addr;
+
+                    if (fallbackAny == null)
+                        fallbackAny = addr;
                 }
             }
+
+            if (fallbackPrivate != null) return fallbackPrivate;
+            if (fallbackAny != null) return fallbackAny;
 
             foreach (var ip in Dns.GetHostEntry(Dns.GetHostName()).AddressList)
             {

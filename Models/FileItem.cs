@@ -20,6 +20,9 @@ public class FileItem
     /// <summary>最后修改时间</summary>
     public DateTime LastModified { get; set; }
 
+    /// <summary>创建时间</summary>
+    public DateTime CreatedTime { get; set; }
+
     /// <summary>文件扩展名（小写）</summary>
     public string Extension => IsDirectory ? string.Empty : Path.GetExtension(Name)?.ToLowerInvariant() ?? string.Empty;
 

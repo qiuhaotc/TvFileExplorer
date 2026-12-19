@@ -63,6 +63,9 @@ public class MainActivity : Activity
     // 双击后退退出追踪
     private DateTime _lastBackPressTime;
 
+    // 导航到新目录后自动将焦点移到右侧文件区第一项（避免 NotifyDataSetChanged 导致焦点回退到顶栏退出/返回按钮）
+    private bool _pendingFocusFirstFile = true;
+
     private const int NetworkShareRequestCode = 2001;
 
     protected override void OnCreate(Bundle? savedInstanceState)
@@ -252,6 +255,11 @@ public class MainActivity : Activity
             if (e.PropertyName == nameof(FileExplorerViewModel.Files))
             {
                 _adapter?.UpdateFiles(_viewModel.Files.ToList());
+                if (_pendingFocusFirstFile)
+                {
+                    _pendingFocusFirstFile = false;
+                    FocusFirstFileItem();
+                }
             }
             else if (e.PropertyName == nameof(FileExplorerViewModel.StatusText))
             {
@@ -364,13 +372,59 @@ public class MainActivity : Activity
         }
         else
         {
+            _pendingFocusFirstFile = true;
             await _viewModel.NavigateUpCommand.ExecuteAsync(null);
         }
+    }
+
+    /// <summary>
+    /// 导航进入目录后将 TV 焦点稳定定位到右侧文件区第一个文件/文件夹，
+    /// 防止 RecyclerView 刷新导致焦点丢失并回退到左上角“退出/返回”按钮
+    /// </summary>
+    private void FocusFirstFileItem()
+    {
+        if (_recyclerView == null || _adapter == null) return;
+
+        if (_adapter.ItemCount == 0)
+        {
+            _recyclerView.Post(() =>
+            {
+                if (IsFinishing || IsDestroyed) return;
+                var fallback = (_viewModel is { IsAtRoot: false } ? (View?)_btnBack : null)
+                               ?? TvFocusHelper.FindBestFocusTarget(_shortcutsRecyclerView)
+                               ?? _btnBack;
+                fallback?.RequestFocus();
+            });
+            return;
+        }
+
+        _recyclerView.ScrollToPosition(0);
+        _recyclerView.Post(() =>
+        {
+            if (IsFinishing || IsDestroyed) return;
+            var first = _recyclerView.GetLayoutManager()?.FindViewByPosition(0)
+                        ?? TvFocusHelper.FindBestFocusTarget(_recyclerView);
+            if (first != null)
+            {
+                first.RequestFocus();
+            }
+            else
+            {
+                _recyclerView.Post(() =>
+                {
+                    if (IsFinishing || IsDestroyed) return;
+                    (_recyclerView.GetLayoutManager()?.FindViewByPosition(0)
+                     ?? TvFocusHelper.FindBestFocusTarget(_recyclerView))?.RequestFocus();
+                });
+            }
+        });
     }
 
     private async void OnShortcutClicked(FileItem shortcut)
     {
         if (_viewModel == null || !shortcut.IsDirectory) return;
+
+        _pendingFocusFirstFile = true;
 
         // 如果是已配置的网上邻居（SMB / FTP），直接在主界面连接并浏览
         if (shortcut.IsNetworkShareEntry && !string.IsNullOrEmpty(shortcut.NetworkShareId))
@@ -378,6 +432,7 @@ public class MainActivity : Activity
             var ok = await _viewModel.OpenNetworkShareByIdAsync(shortcut.NetworkShareId);
             if (!ok)
             {
+                _pendingFocusFirstFile = false;
                 ShowToast(_viewModel.StatusText);
             }
             return;
@@ -402,8 +457,13 @@ public class MainActivity : Activity
             {
                 if (_viewModel != null)
                 {
+                    _pendingFocusFirstFile = true;
                     var ok = await _viewModel.OpenNetworkShareByIdAsync(shortcut.NetworkShareId);
-                    if (!ok) ShowToast(_viewModel.StatusText);
+                    if (!ok)
+                    {
+                        _pendingFocusFirstFile = false;
+                        ShowToast(_viewModel.StatusText);
+                    }
                 }
             }
             else if (e.Which == 1)
@@ -434,6 +494,7 @@ public class MainActivity : Activity
     {
         if (_viewModel == null || !subdir.IsDirectory) return;
 
+        _pendingFocusFirstFile = true;
         _viewModel.CurrentPath = subdir.FullPath;
         _ = _viewModel.LoadDirectoryCommand.ExecuteAsync(null);
     }
@@ -757,6 +818,7 @@ public class MainActivity : Activity
             var openShareId = data.GetStringExtra("openShareId");
             if (!string.IsNullOrEmpty(openShareId) && _viewModel != null)
             {
+                _pendingFocusFirstFile = true;
                 _ = _viewModel.LoadShortcutsCommand.ExecuteAsync(null);
                 _ = _viewModel.OpenNetworkShareByIdAsync(openShareId);
             }
@@ -824,6 +886,7 @@ public class MainActivity : Activity
 
         if (file.IsDirectory)
         {
+            _pendingFocusFirstFile = true;
             await _viewModel.NavigateToFolderCommand.ExecuteAsync(file);
             return;
         }
@@ -1488,7 +1551,8 @@ public class MainActivity : Activity
             _viewModel.Files.ToList(),
             isGridView: _viewModel.IsGridView,
             onItemClick: OnFileClicked,
-            onItemLongClick: OnFileLongClicked)
+            onItemLongClick: OnFileLongClicked,
+            showDetailedMeta: true)
         {
             IsMultiSelectMode = _viewModel.IsMultiSelectMode
         };
@@ -1542,7 +1606,10 @@ public class MainActivity : Activity
             textView.Click += async (s, e) =>
             {
                 if (_viewModel != null)
+                {
+                    _pendingFocusFirstFile = true;
                     await _viewModel.NavigateToPathCommand.ExecuteAsync(pathToNavigate);
+                }
             };
 
             _pathBreadcrumbLayout.AddView(textView);

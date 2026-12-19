@@ -15,6 +15,7 @@ public class FileGridAdapter : RecyclerView.Adapter
 {
     private List<FileItem> _files;
     private readonly bool _isGridView;
+    private readonly bool _showDetailedMeta;
     private readonly Action<FileItem>? _onItemClick;
     private readonly Action<FileItem>? _onItemLongClick;
     private bool _isMultiSelectMode;
@@ -24,10 +25,12 @@ public class FileGridAdapter : RecyclerView.Adapter
         List<FileItem> files,
         bool isGridView = true,
         Action<FileItem>? onItemClick = null,
-        Action<FileItem>? onItemLongClick = null)
+        Action<FileItem>? onItemLongClick = null,
+        bool showDetailedMeta = false)
     {
         _files = files ?? new List<FileItem>();
         _isGridView = isGridView;
+        _showDetailedMeta = showDetailedMeta;
         _onItemClick = onItemClick;
         _onItemLongClick = onItemLongClick;
         _selectedFiles = new HashSet<FileItem>();
@@ -84,7 +87,7 @@ public class FileGridAdapter : RecyclerView.Adapter
         if (holder is GridViewHolder gridHolder)
             gridHolder.Bind(file, isSelected, _isMultiSelectMode);
         else if (holder is ListViewHolder listHolder)
-            listHolder.Bind(file, isSelected, _isMultiSelectMode);
+            listHolder.Bind(file, isSelected, _isMultiSelectMode, _showDetailedMeta);
     }
 
     public void ToggleSelection(int position)
@@ -240,7 +243,7 @@ public class ListViewHolder : RecyclerView.ViewHolder
         };
     }
 
-    public void Bind(FileItem file, bool isSelected, bool isMultiSelect)
+    public void Bind(FileItem file, bool isSelected, bool isMultiSelect, bool showDetailedMeta = false)
     {
         _currentFile = file;
 
@@ -262,6 +265,19 @@ public class ListViewHolder : RecyclerView.ViewHolder
         {
             _metaView.Text = file.Subtitle;
             _sizeView.Text = "";
+        }
+        else if (showDetailedMeta)
+        {
+            var metaParts = new List<string>(2);
+            if (file.LastModified != DateTime.MinValue)
+                metaParts.Add($"修改: {file.LastModified:yyyy-MM-dd HH:mm}");
+            if (file.CreatedTime != DateTime.MinValue)
+                metaParts.Add($"创建: {file.CreatedTime:yyyy-MM-dd HH:mm}");
+
+            _metaView.Text = metaParts.Count > 0
+                ? string.Join("  ·  ", metaParts)
+                : (file.IsDirectory ? "文件夹" : "");
+            _sizeView.Text = file.IsDirectory ? "文件夹" : file.FormattedSize;
         }
         else if (file.IsDirectory)
         {

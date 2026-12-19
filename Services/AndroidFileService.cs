@@ -41,10 +41,12 @@ public class AndroidFileService : IFileSystemService
                     // 逐个获取文件属性，用 try-catch 包裹避免权限不足时单个文件导致整体崩溃
                     long size = 0;
                     long lastModified = 0;
+                    DateTime createdTime = DateTime.MinValue;
                     bool isReadable = false;
 
                     try { size = file.IsDirectory ? 0 : file.Length(); } catch { }
                     try { lastModified = file.LastModified(); } catch { }
+                    try { createdTime = TryGetCreatedTime(file); } catch { }
                     try { isReadable = file.CanRead(); } catch { }
 
                     items.Add(new FileItem
@@ -54,8 +56,9 @@ public class AndroidFileService : IFileSystemService
                         IsDirectory = file.IsDirectory,
                         Size = size,
                         LastModified = lastModified > 0
-                            ? DateTimeOffset.FromUnixTimeMilliseconds(lastModified).DateTime
+                            ? DateTimeOffset.FromUnixTimeMilliseconds(lastModified).LocalDateTime
                             : DateTime.MinValue,
+                        CreatedTime = createdTime,
                         IsHidden = file.IsHidden,
                         IsReadable = isReadable,
                     });
@@ -419,6 +422,24 @@ public class AndroidFileService : IFileSystemService
                 size += file.Length();
         }
         return size;
+    }
+
+    private static DateTime TryGetCreatedTime(Java.IO.File file)
+    {
+        var path = file.AbsolutePath;
+        if (string.IsNullOrEmpty(path)) return DateTime.MinValue;
+
+        try
+        {
+            var created = file.IsDirectory
+                ? System.IO.Directory.GetCreationTime(path)
+                : System.IO.File.GetCreationTime(path);
+            if (created.Year > 1970)
+                return created;
+        }
+        catch { }
+
+        return DateTime.MinValue;
     }
 
     private static bool DeleteRecursive(Java.IO.File fileOrDirectory)
