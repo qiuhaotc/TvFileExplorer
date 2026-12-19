@@ -29,6 +29,18 @@ public class FileItem
     /// <summary>是否可读</summary>
     public bool IsReadable { get; set; } = true;
 
+    /// <summary>关联的已保存网络共享 ID（用于主界面快捷入口与远程浏览）</summary>
+    public string? NetworkShareId { get; set; }
+
+    /// <summary>网络协议类型（仅网络入口/远程项使用）</summary>
+    public NetworkProtocol? NetworkProtocol { get; set; }
+
+    /// <summary>是否为快捷导航里的网络共享根入口</summary>
+    public bool IsNetworkShareEntry { get; set; }
+
+    /// <summary>副标题/自定义描述（如侧边快捷入口显示 SMB/FTP 地址）</summary>
+    public string? Subtitle { get; set; }
+
     /// <summary>文件类型分类</summary>
     public FileType FileType => ClassifyFile();
 

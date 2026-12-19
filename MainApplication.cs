@@ -1,11 +1,11 @@
 using Android.App;
 using Android.Content;
+using Android.Content.Res;
 using Android.Runtime;
-using AndroidX.AppCompat.App;
 using Microsoft.Extensions.DependencyInjection;
+using TvFileExplorer.Helpers;
 using TvFileExplorer.Services;
 using TvFileExplorer.ViewModels;
-using TvFileExplorer.Views;
 
 namespace TvFileExplorer;
 
@@ -38,22 +38,32 @@ public class MainApplication : Application
         // 注册 Services
         services.AddSingleton<IFileSystemService, AndroidFileService>();
         services.AddSingleton<IFilePreviewService, AndroidPreviewService>();
-        services.AddSingleton<INetworkShareService, AndroidSmbService>();
+        services.AddSingleton<AndroidSmbService>();
+        services.AddSingleton<AndroidFtpService>();
+        services.AddSingleton<INetworkShareService, UnifiedNetworkShareService>();
+        services.AddSingleton<NetworkShareStore>();
         services.AddSingleton<IApkInstallerService, AndroidApkInstaller>();
 
         Services = services.BuildServiceProvider();
     }
 
     /// <summary>
-    /// 根据用户偏好返回应使用的主题资源 ID
+    /// 根据用户偏好返回应使用的主题资源 ID（支持亮色 / 暗色 / 跟随系统）
     /// 每个 Activity 应在 base.OnCreate 之前调用 SetTheme(GetAppTheme(this))
     /// </summary>
     public static int GetAppTheme(Context context)
     {
-        var prefs = context.GetSharedPreferences("TvFileExplorerPrefs", FileCreationMode.Private);
-        var themeMode = prefs?.GetString("ThemeMode", "Light") ?? "Light";
-        return themeMode == "Dark"
-            ? Resource.Style.Theme_TvFileExplorer_Dark
-            : Resource.Style.Theme_TvFileExplorer;
+        var themeMode = AppPreferences.GetThemeMode(context);
+        if (themeMode == "Dark")
+            return Resource.Style.Theme_TvFileExplorer_Dark;
+
+        if (themeMode == "System")
+        {
+            var uiMode = context.Resources?.Configuration?.UiMode ?? UiMode.NightUndefined;
+            if ((uiMode & UiMode.NightMask) == UiMode.NightYes)
+                return Resource.Style.Theme_TvFileExplorer_Dark;
+        }
+
+        return Resource.Style.Theme_TvFileExplorer;
     }
 }

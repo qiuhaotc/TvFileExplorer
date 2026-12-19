@@ -245,20 +245,34 @@ public class ListViewHolder : RecyclerView.ViewHolder
         _currentFile = file;
 
         // 设置图标
-        _iconView.Text = FileIconMapper.GetIcon(file.FileType);
+        if (file.IsNetworkShareEntry)
+        {
+            _iconView.Text = file.NetworkProtocol == NetworkProtocol.Ftp ? "📡" : "🌐";
+        }
+        else
+        {
+            _iconView.Text = FileIconMapper.GetIcon(file.FileType);
+        }
 
         // 设置文件名
         _nameView.Text = file.Name;
 
         // 设置元数据
-        if (file.IsDirectory)
+        if (!string.IsNullOrEmpty(file.Subtitle))
+        {
+            _metaView.Text = file.Subtitle;
+            _sizeView.Text = "";
+        }
+        else if (file.IsDirectory)
         {
             _metaView.Text = "文件夹";
             _sizeView.Text = "";
         }
         else
         {
-            _metaView.Text = file.LastModified.ToString("yyyy-MM-dd HH:mm");
+            _metaView.Text = file.LastModified != DateTime.MinValue
+                ? file.LastModified.ToString("yyyy-MM-dd HH:mm")
+                : "";
             _sizeView.Text = file.FormattedSize;
         }
 

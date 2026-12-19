@@ -4,6 +4,7 @@ using Android.Content.PM;
 using Android.OS;
 using Android.Views;
 using Android.Widget;
+using TvFileExplorer.Helpers;
 
 namespace TvFileExplorer.Views;
 
@@ -20,14 +21,6 @@ namespace TvFileExplorer.Views;
                            ConfigChanges.KeyboardHidden)]
 public class SettingsActivity : Activity
 {
-    private const string PrefName = "TvFileExplorerPrefs";
-    private const string KeySortMode = "SortMode";
-    private const string KeySortAscending = "SortAscending";
-    private const string KeyShowHidden = "ShowHiddenFiles";
-    private const string KeyDefaultGridView = "DefaultGridView";
-    private const string KeyDebugEnabled = "DebugEnabled";
-    private const string KeyThemeMode = "ThemeMode";
-
     private Spinner? _sortModeSpinner;
     private Spinner? _themeModeSpinner;
     private CheckBox? _checkSortAscending;
@@ -35,6 +28,10 @@ public class SettingsActivity : Activity
     private CheckBox? _checkDefaultGridView;
     private CheckBox? _checkDebugEnabled;
     private Button? _btnClose;
+
+    private bool _isInitializing = true;
+    private int _selectedSortIndex;
+    private int _selectedThemeIndex;
 
     protected override void OnCreate(Bundle? savedInstanceState)
     {
@@ -75,26 +72,29 @@ public class SettingsActivity : Activity
 
     private void LoadPreferences()
     {
-        var prefs = GetSharedPreferences(PrefName, FileCreationMode.Private);
+        _isInitializing = true;
 
-        var sortMode = prefs.GetString(KeySortMode, "Name");
-        var sortIndex = sortMode switch
+        var sortMode = AppPreferences.GetSortMode(this);
+        _selectedSortIndex = sortMode switch
         {
             "Name" => 0, "Size" => 1, "Date" => 2, "Type" => 3, _ => 0
         };
-        _sortModeSpinner?.SetSelection(sortIndex);
+        _sortModeSpinner?.SetSelection(_selectedSortIndex, false);
 
-        var themeMode = prefs.GetString(KeyThemeMode, "Light");
-        var themeIndex = themeMode switch
+        var themeMode = AppPreferences.GetThemeMode(this);
+        _selectedThemeIndex = themeMode switch
         {
             "Light" => 0, "Dark" => 1, "System" => 2, _ => 0
         };
-        _themeModeSpinner?.SetSelection(themeIndex);
+        _themeModeSpinner?.SetSelection(_selectedThemeIndex, false);
 
-        _checkSortAscending!.Checked = prefs.GetBoolean(KeySortAscending, true);
-        _checkShowHidden!.Checked = prefs.GetBoolean(KeyShowHidden, false);
-        _checkDefaultGridView!.Checked = prefs.GetBoolean(KeyDefaultGridView, true);
-        _checkDebugEnabled!.Checked = prefs.GetBoolean(KeyDebugEnabled, true);
+        _checkSortAscending!.Checked = AppPreferences.GetSortAscending(this);
+        _checkShowHidden!.Checked = AppPreferences.GetShowHiddenFiles(this);
+        _checkDefaultGridView!.Checked = AppPreferences.GetDefaultGridView(this);
+        _checkDebugEnabled!.Checked = AppPreferences.GetDebugEnabled(this);
+
+        // 等待首次布局/Spinner 初始 ItemSelected 完成后再允许保存
+        _sortModeSpinner?.Post(() => _isInitializing = false);
     }
 
     private void SetupEvents()
@@ -106,19 +106,44 @@ public class SettingsActivity : Activity
         };
 
         // Spinner: TV 遥控器上拦截确认键 → 弹 AlertDialog 选单
-        // AdapterView（Spinner 父类）不允许 setOnClickListener，改用 OnKeyListener
         _sortModeSpinner!.SetOnKeyListener(new SpinnerKeyListener(() => ShowSortModeDialog()));
         _themeModeSpinner!.SetOnKeyListener(new SpinnerKeyListener(() => ShowThemeModeDialog()));
 
-        // Spinner 选择变化时保存
-        _sortModeSpinner.ItemSelected += (s, e) => SavePreferences();
-        _themeModeSpinner.ItemSelected += (s, e) => SavePreferences();
+        // Spinner 选择变化时保存（过滤初始化期间的异步回调）
+        _sortModeSpinner.ItemSelected += (s, e) =>
+        {
+            if (_isInitializing) return;
+            if (e.Position != _selectedSortIndex)
+            {
+                _selectedSortIndex = e.Position;
+                SavePreferences();
+            }
+        };
+        _themeModeSpinner.ItemSelected += (s, e) =>
+        {
+            if (_isInitializing) return;
+            if (e.Position != _selectedThemeIndex)
+            {
+                _selectedThemeIndex = e.Position;
+                SavePreferences();
+                Recreate();
+            }
+        };
 
         // 实时保存
-        _checkSortAscending!.CheckedChange += (s, e) => SavePreferences();
-        _checkShowHidden!.CheckedChange += (s, e) => SavePreferences();
-        _checkDefaultGridView!.CheckedChange += (s, e) => SavePreferences();
-        _checkDebugEnabled!.CheckedChange += (s, e) => SavePreferences();
+        _checkSortAscending!.CheckedChange += (s, e) => { if (!_isInitializing) SavePreferences(); };
+        _checkShowHidden!.CheckedChange += (s, e) => { if (!_isInitializing) SavePreferences(); };
+        _checkDefaultGridView!.CheckedChange += (s, e) => { if (!_isInitializing) SavePreferences(); };
+        _checkDebugEnabled!.CheckedChange += (s, e) => { if (!_isInitializing) SavePreferences(); };
+    }
+
+    protected override void OnPause()
+    {
+        base.OnPause();
+        if (!_isInitializing)
+        {
+            SavePreferences();
+        }
     }
 
     /// <summary>拦截 D-pad 确认键并触发回调，阻止 Spinner 原生下拉</summary>
@@ -148,7 +173,8 @@ public class SettingsActivity : Activity
         var adapter = new ArrayAdapter<string>(this, Resource.Layout.item_dialog_menu, Android.Resource.Id.Text1, options);
         builder.SetAdapter(adapter, (s, e) =>
         {
-            _sortModeSpinner!.SetSelection(e.Which);
+            _selectedSortIndex = e.Which;
+            _sortModeSpinner!.SetSelection(e.Which, false);
             SavePreferences();
         });
         builder.SetNegativeButton(GetString(Resource.String.cancel), (s, e) => { });
@@ -164,8 +190,14 @@ public class SettingsActivity : Activity
         var adapter = new ArrayAdapter<string>(this, Resource.Layout.item_dialog_menu, Android.Resource.Id.Text1, options);
         builder.SetAdapter(adapter, (s, e) =>
         {
-            _themeModeSpinner!.SetSelection(e.Which);
+            bool changed = _selectedThemeIndex != e.Which;
+            _selectedThemeIndex = e.Which;
+            _themeModeSpinner!.SetSelection(e.Which, false);
             SavePreferences();
+            if (changed)
+            {
+                Recreate();
+            }
         });
         builder.SetNegativeButton(GetString(Resource.String.cancel), (s, e) => { });
         builder.Create()?.Show();
@@ -173,69 +205,42 @@ public class SettingsActivity : Activity
 
     private void SavePreferences()
     {
-        var prefs = GetSharedPreferences(PrefName, FileCreationMode.Private);
-        var editor = prefs.Edit()!;
-
-        var sortMode = _sortModeSpinner?.SelectedItemPosition switch
+        var sortMode = _selectedSortIndex switch
         {
             0 => "Name", 1 => "Size", 2 => "Date", 3 => "Type", _ => "Name"
         };
-        editor.PutString(KeySortMode, sortMode);
-        editor.PutBoolean(KeySortAscending, _checkSortAscending?.Checked ?? true);
-        editor.PutBoolean(KeyShowHidden, _checkShowHidden?.Checked ?? false);
-        editor.PutBoolean(KeyDefaultGridView, _checkDefaultGridView?.Checked ?? true);
-        editor.PutBoolean(KeyDebugEnabled, _checkDebugEnabled?.Checked ?? true);
-
-        var themeMode = _themeModeSpinner?.SelectedItemPosition switch
+        var themeMode = _selectedThemeIndex switch
         {
             0 => "Light", 1 => "Dark", 2 => "System", _ => "Light"
         };
-        editor.PutString(KeyThemeMode, themeMode);
 
-        editor.Apply();
+        AppPreferences.SaveAllSettings(
+            this,
+            sortMode,
+            _checkSortAscending?.Checked ?? true,
+            _checkShowHidden?.Checked ?? false,
+            _checkDefaultGridView?.Checked ?? true,
+            _checkDebugEnabled?.Checked ?? false,
+            themeMode);
     }
 
     /// <summary>读取默认排序方式</summary>
-    public static string GetSortMode(Context context)
-    {
-        return context.GetSharedPreferences(PrefName, FileCreationMode.Private)
-            .GetString(KeySortMode, "Name") ?? "Name";
-    }
+    public static string GetSortMode(Context context) => AppPreferences.GetSortMode(context);
 
     /// <summary>读取排序方向</summary>
-    public static bool GetSortAscending(Context context)
-    {
-        return context.GetSharedPreferences(PrefName, FileCreationMode.Private)
-            .GetBoolean(KeySortAscending, true);
-    }
+    public static bool GetSortAscending(Context context) => AppPreferences.GetSortAscending(context);
 
     /// <summary>读取是否显示隐藏文件</summary>
-    public static bool GetShowHiddenFiles(Context context)
-    {
-        return context.GetSharedPreferences(PrefName, FileCreationMode.Private)
-            .GetBoolean(KeyShowHidden, false);
-    }
+    public static bool GetShowHiddenFiles(Context context) => AppPreferences.GetShowHiddenFiles(context);
 
     /// <summary>读取默认视图模式</summary>
-    public static bool GetDefaultGridView(Context context)
-    {
-        return context.GetSharedPreferences(PrefName, FileCreationMode.Private)
-            .GetBoolean(KeyDefaultGridView, true);
-    }
+    public static bool GetDefaultGridView(Context context) => AppPreferences.GetDefaultGridView(context);
 
     /// <summary>读取是否启用调试信息</summary>
-    public static bool GetDebugEnabled(Context context)
-    {
-        return context.GetSharedPreferences(PrefName, FileCreationMode.Private)
-            .GetBoolean(KeyDebugEnabled, true);
-    }
+    public static bool GetDebugEnabled(Context context) => AppPreferences.GetDebugEnabled(context);
 
     /// <summary>读取主题模式</summary>
-    public static string GetThemeMode(Context context)
-    {
-        return context.GetSharedPreferences(PrefName, FileCreationMode.Private)
-            .GetString(KeyThemeMode, "Light") ?? "Light";
-    }
+    public static string GetThemeMode(Context context) => AppPreferences.GetThemeMode(context);
 
     public override bool OnKeyDown(Keycode keyCode, KeyEvent? e)
     {

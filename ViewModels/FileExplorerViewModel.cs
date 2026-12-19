@@ -3,33 +3,95 @@ using Android.Content;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.DependencyInjection;
+using TvFileExplorer.Helpers;
 using TvFileExplorer.Models;
 using TvFileExplorer.Services;
-using TvFileExplorer.Views;
 
 namespace TvFileExplorer.ViewModels;
 
 /// <summary>
-/// 文件浏览 ViewModel
+/// 文件浏览 ViewModel（统一支持本地存储与已配置的 SMB / FTP 网上邻居）
 /// </summary>
 public partial class FileExplorerViewModel : ObservableObject
 {
     private readonly IFileSystemService _fileSystemService;
+    private readonly INetworkShareService _networkShareService;
+    private readonly NetworkShareStore _networkShareStore;
     private readonly IServiceProvider _serviceProvider;
+    private readonly Context _context;
 
-    public FileExplorerViewModel(IFileSystemService fileSystemService, IServiceProvider serviceProvider)
+    private string _lastLocalPath = "/storage/emulated/0";
+
+    public FileExplorerViewModel(
+        IFileSystemService fileSystemService,
+        INetworkShareService networkShareService,
+        NetworkShareStore networkShareStore,
+        IServiceProvider serviceProvider)
     {
         _fileSystemService = fileSystemService;
+        _networkShareService = networkShareService;
+        _networkShareStore = networkShareStore;
         _serviceProvider = serviceProvider;
+        _context = serviceProvider.GetRequiredService<Context>();
 
-        // 从设置中加载偏好
-        var context = serviceProvider.GetRequiredService<Context>();
-        var sortMode = SettingsActivity.GetSortMode(context);
+        // 从持久化配置中加载偏好
+        var sortMode = AppPreferences.GetSortMode(_context);
         if (Enum.TryParse<FileSortMode>(sortMode, out var parsed))
             _sortMode = parsed;
-        _sortAscending = SettingsActivity.GetSortAscending(context);
-        _showHiddenFiles = SettingsActivity.GetShowHiddenFiles(context);
-        _isGridView = SettingsActivity.GetDefaultGridView(context);
+        _sortAscending = AppPreferences.GetSortAscending(_context);
+        _showHiddenFiles = AppPreferences.GetShowHiddenFiles(_context);
+        _isGridView = AppPreferences.GetDefaultGridView(_context);
+    }
+
+    /// <summary>当前浏览的网络共享（为空表示浏览本地文件系统）</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsBrowsingNetwork))]
+    private NetworkShareInfo? _activeNetworkShare;
+
+    /// <summary>是否正在浏览网上邻居</summary>
+    public bool IsBrowsingNetwork => ActiveNetworkShare != null;
+
+    /// <summary>剪贴板来源网络共享（用于从网络复制后粘贴到本地）</summary>
+    public NetworkShareInfo? ClipboardSourceShare { get; private set; }
+
+    /// <summary>从设置页返回后重新加载偏好，如有变化则即时生效</summary>
+    public bool ReloadPreferences()
+    {
+        bool needReloadDir = false;
+
+        var sortModeStr = AppPreferences.GetSortMode(_context);
+        if (Enum.TryParse<FileSortMode>(sortModeStr, out var parsedSort) && parsedSort != SortMode)
+        {
+            SortMode = parsedSort;
+            needReloadDir = true;
+        }
+
+        var sortAsc = AppPreferences.GetSortAscending(_context);
+        if (sortAsc != SortAscending)
+        {
+            SortAscending = sortAsc;
+            needReloadDir = true;
+        }
+
+        var showHidden = AppPreferences.GetShowHiddenFiles(_context);
+        if (showHidden != ShowHiddenFiles)
+        {
+            ShowHiddenFiles = showHidden;
+            needReloadDir = true;
+        }
+
+        var isGrid = AppPreferences.GetDefaultGridView(_context);
+        if (isGrid != IsGridView)
+        {
+            IsGridView = isGrid;
+        }
+
+        if (needReloadDir && !IsLoading)
+        {
+            _ = LoadDirectoryAsync();
+        }
+
+        return needReloadDir;
     }
 
     // ===== Observable Properties =====
@@ -118,51 +180,81 @@ public partial class FileExplorerViewModel : ObservableObject
 
     // ===== Commands =====
 
-    /// <summary>加载当前目录</summary>
+    /// <summary>加载当前目录（自动区分本地文件系统与 SMB/FTP 网上邻居）</summary>
     [RelayCommand]
     private async Task LoadDirectoryAsync()
     {
         if (IsLoading) return;
 
         IsLoading = true;
-        StatusText = "加载中...";
+        StatusText = IsBrowsingNetwork
+            ? $"正在读取 {ActiveNetworkShare!.DisplayName}..."
+            : "加载中...";
 
         try
         {
-            var files = await _fileSystemService.GetFilesAsync(CurrentPath, ShowHiddenFiles);
-            files = ApplySort(files);
+            List<FileItem> files;
 
-            if (!string.IsNullOrWhiteSpace(SearchQuery))
+            if (ActiveNetworkShare != null)
             {
-                files = files.Where(f =>
-                    f.Name.Contains(SearchQuery, StringComparison.OrdinalIgnoreCase)).ToList();
+                files = await _networkShareService.GetFilesAsync(ActiveNetworkShare, CurrentPath);
+                if (!ShowHiddenFiles)
+                    files = files.Where(f => !f.IsHidden).ToList();
+
+                files = ApplySort(files);
+
+                if (!string.IsNullOrWhiteSpace(SearchQuery))
+                {
+                    files = files.Where(f =>
+                        f.Name.Contains(SearchQuery, StringComparison.OrdinalIgnoreCase)).ToList();
+                }
+
+                Files = new ObservableCollection<FileItem>(files);
+                Subdirectories = new ObservableCollection<FileItem>(files.Where(f => f.IsDirectory));
+                UpdateBreadcrumbs();
+
+                // 网上邻居浏览时，按返回可逐级返回并最终回到本地目录，不直接触发双击退出
+                IsAtRoot = false;
+                FreeSpaceText = $"{ActiveNetworkShare.ProtocolTag} · {ActiveNetworkShare.Host}";
+                StatusText = !string.IsNullOrEmpty(_networkShareService.LastError) && files.Count == 0
+                    ? $"加载失败: {_networkShareService.LastError}"
+                    : $"{files.Count} 个项目";
             }
-
-            Files = new ObservableCollection<FileItem>(files);
-
-            // 提取子目录用于侧边导航
-            var subdirs = files.Where(f => f.IsDirectory).ToList();
-            Subdirectories = new ObservableCollection<FileItem>(subdirs);
-
-            // 更新面包屑
-            UpdateBreadcrumbs();
-
-            // 检查是否为文件系统根目录（不可再后退的层级）
-            // 如果是常见存储根目录（如 /storage/emulated/0），其父目录不可浏览，也应视为根
-            var parent = _fileSystemService.GetParentPath(CurrentPath);
-            IsAtRoot = parent == null
-                || !await _fileSystemService.ExistsAsync(parent)
-                || IsSystemLevelPath(parent);
-
-            // 获取剩余空间
-            try
+            else
             {
-                var freeSpace = await _fileSystemService.GetFreeSpaceAsync(CurrentPath);
-                FreeSpaceText = $"剩余: {Models.FileSizeConverter.FormatSize(freeSpace)}";
-            }
-            catch { FreeSpaceText = string.Empty; }
+                _lastLocalPath = CurrentPath;
+                files = await _fileSystemService.GetFilesAsync(CurrentPath, ShowHiddenFiles);
+                files = ApplySort(files);
 
-            StatusText = $"{files.Count} 个项目";
+                if (!string.IsNullOrWhiteSpace(SearchQuery))
+                {
+                    files = files.Where(f =>
+                        f.Name.Contains(SearchQuery, StringComparison.OrdinalIgnoreCase)).ToList();
+                }
+
+                Files = new ObservableCollection<FileItem>(files);
+
+                // 提取子目录用于侧边导航
+                var subdirs = files.Where(f => f.IsDirectory).ToList();
+                Subdirectories = new ObservableCollection<FileItem>(subdirs);
+
+                // 更新面包屑
+                UpdateBreadcrumbs();
+
+                var parent = _fileSystemService.GetParentPath(CurrentPath);
+                IsAtRoot = parent == null
+                    || !await _fileSystemService.ExistsAsync(parent)
+                    || IsSystemLevelPath(parent);
+
+                try
+                {
+                    var freeSpace = await _fileSystemService.GetFreeSpaceAsync(CurrentPath);
+                    FreeSpaceText = $"剩余: {Models.FileSizeConverter.FormatSize(freeSpace)}";
+                }
+                catch { FreeSpaceText = string.Empty; }
+
+                StatusText = $"{files.Count} 个项目";
+            }
         }
         catch (Exception ex)
         {
@@ -174,19 +266,98 @@ public partial class FileExplorerViewModel : ObservableObject
         }
     }
 
-    /// <summary>加载快捷入口（驱动器列表）</summary>
+    /// <summary>加载快捷入口（驱动器列表 + 已保存的 SMB / FTP 网上邻居）</summary>
     [RelayCommand]
     private async Task LoadShortcutsAsync()
     {
         try
         {
+            var shortcuts = new List<FileItem>();
             var drives = await _fileSystemService.GetDrivesAsync();
-            Shortcuts = new ObservableCollection<FileItem>(drives);
+            foreach (var d in drives)
+            {
+                d.Subtitle = "本地存储";
+                shortcuts.Add(d);
+            }
+
+            // 将已配置且保存成功的网上邻居（SMB / FTP）直接展示在主界面左侧快捷导航中
+            var savedShares = _networkShareStore.GetAll();
+            foreach (var share in savedShares)
+            {
+                shortcuts.Add(new FileItem
+                {
+                    Name = share.DisplayName,
+                    FullPath = "/",
+                    IsDirectory = true,
+                    NetworkShareId = share.Id,
+                    NetworkProtocol = share.Protocol,
+                    IsNetworkShareEntry = true,
+                    Subtitle = $"{share.ProtocolTag} · {share.Host}",
+                });
+            }
+
+            Shortcuts = new ObservableCollection<FileItem>(shortcuts);
         }
         catch
         {
             // 静默失败
         }
+    }
+
+    /// <summary>在主界面直接打开指定的已保存网络共享（SMB / FTP）</summary>
+    public async Task<bool> OpenNetworkShareAsync(NetworkShareInfo share)
+    {
+        if (IsLoading) return false;
+
+        if (!IsBrowsingNetwork && !string.IsNullOrEmpty(CurrentPath))
+            _lastLocalPath = CurrentPath;
+
+        IsLoading = true;
+        StatusText = $"正在连接 {share.ProtocolTag} {share.DisplayName}...";
+
+        try
+        {
+            bool connected = _networkShareService.IsConnected(share)
+                             || await _networkShareService.ConnectAsync(share);
+
+            if (!connected)
+            {
+                StatusText = $"连接失败: {_networkShareService.LastError ?? "请检查地址与凭据"}";
+                return false;
+            }
+
+            ActiveNetworkShare = share;
+            CurrentPath = "/";
+            SearchQuery = string.Empty;
+        }
+        finally
+        {
+            IsLoading = false;
+        }
+
+        await LoadDirectoryAsync();
+        return true;
+    }
+
+    /// <summary>根据 ID 打开已保存的网络共享</summary>
+    public async Task<bool> OpenNetworkShareByIdAsync(string shareId)
+    {
+        var share = _networkShareStore.GetById(shareId);
+        if (share == null)
+        {
+            StatusText = "未找到该网络共享配置";
+            return false;
+        }
+        return await OpenNetworkShareAsync(share);
+    }
+
+    /// <summary>切换回本地存储路径</summary>
+    public async Task NavigateToLocalPathAsync(string localPath)
+    {
+        ActiveNetworkShare = null;
+        SearchQuery = string.Empty;
+        CurrentPath = localPath;
+        await LoadDirectoryAsync();
     }
 
     /// <summary>进入文件夹</summary>
@@ -203,6 +374,22 @@ public partial class FileExplorerViewModel : ObservableObject
     [RelayCommand]
     private async Task NavigateUpAsync()
     {
+        if (ActiveNetworkShare != null)
+        {
+            var trimmed = (CurrentPath ?? "/").Replace('\\', '/').Trim('/');
+            if (string.IsNullOrEmpty(trimmed))
+            {
+                // 网络共享根目录按返回 -> 回到上次本地目录
+                await NavigateToLocalPathAsync(_lastLocalPath);
+                return;
+            }
+
+            int lastSlash = trimmed.LastIndexOf('/');
+            CurrentPath = lastSlash > 0 ? "/" + trimmed[..lastSlash] : "/";
+            await LoadDirectoryAsync();
+            return;
+        }
+
         var parent = _fileSystemService.GetParentPath(CurrentPath);
         if (parent != null && await _fileSystemService.ExistsAsync(parent))
         {
@@ -220,11 +407,12 @@ public partial class FileExplorerViewModel : ObservableObject
         await LoadDirectoryAsync();
     }
 
-    /// <summary>切换网格/列表视图</summary>
+    /// <summary>切换网格/列表视图并持久化记忆</summary>
     [RelayCommand]
     private void ToggleViewMode()
     {
         IsGridView = !IsGridView;
+        AppPreferences.SetDefaultGridView(_context, IsGridView);
     }
 
     /// <summary>切换多选模式</summary>
@@ -276,7 +464,7 @@ public partial class FileExplorerViewModel : ObservableObject
         await LoadDirectoryAsync();
     }
 
-    /// <summary>改变排序方式</summary>
+    /// <summary>改变排序方式并持久化记忆</summary>
     [RelayCommand]
     private void ChangeSortMode(string? mode)
     {
@@ -289,6 +477,11 @@ public partial class FileExplorerViewModel : ObservableObject
                 SortMode = sortMode;
                 SortAscending = true;
             }
+
+            // 立即记忆排序方式和排序方向
+            AppPreferences.SetSortMode(_context, SortMode.ToString());
+            AppPreferences.SetSortAscending(_context, SortAscending);
+
             _ = LoadDirectoryAsync();
         }
     }
@@ -299,6 +492,7 @@ public partial class FileExplorerViewModel : ObservableObject
     {
         if (files == null || files.Count == 0) return;
         ClipboardFiles = new List<FileItem>(files);
+        ClipboardSourceShare = ActiveNetworkShare;
         ClipboardOperation = FileOperationType.Copy;
         HasClipboardFiles = true;
         IsMultiSelectMode = false;
@@ -311,13 +505,14 @@ public partial class FileExplorerViewModel : ObservableObject
     {
         if (files == null || files.Count == 0) return;
         ClipboardFiles = new List<FileItem>(files);
+        ClipboardSourceShare = ActiveNetworkShare;
         ClipboardOperation = FileOperationType.Move;
         HasClipboardFiles = true;
         IsMultiSelectMode = false;
         SelectedFiles.Clear();
     }
 
-    /// <summary>粘贴剪贴板文件到当前目录</summary>
+    /// <summary>粘贴剪贴板文件到当前目录（支持本地互拷、网络下载到本地、本地上传到网络）</summary>
     [RelayCommand]
     private async Task PasteFromClipboardAsync()
     {
@@ -336,16 +531,50 @@ public partial class FileExplorerViewModel : ObservableObject
             for (int i = 0; i < ClipboardFiles.Count; i++)
             {
                 var file = ClipboardFiles[i];
-                var destPath = System.IO.Path.Combine(CurrentPath, file.Name);
-
                 FileOperationResult result;
-                if (isMove)
+
+                if (ClipboardSourceShare != null && ActiveNetworkShare == null)
                 {
-                    result = await operationsVm.MoveAsync(file.FullPath, destPath);
+                    // 网络 -> 本地：下载
+                    if (file.IsDirectory)
+                    {
+                        result = FileOperationResult.Fail("暂不支持直接复制远程文件夹");
+                    }
+                    else
+                    {
+                        var destPath = System.IO.Path.Combine(CurrentPath ?? "/storage/emulated/0", file.Name);
+                        result = await _networkShareService.DownloadAsync(ClipboardSourceShare, file.FullPath, destPath);
+                        if (result.Success && isMove)
+                            await _networkShareService.DeleteAsync(ClipboardSourceShare, file.FullPath);
+                    }
+                }
+                else if (ClipboardSourceShare == null && ActiveNetworkShare != null)
+                {
+                    // 本地 -> 网络：上传
+                    if (file.IsDirectory)
+                    {
+                        result = FileOperationResult.Fail("暂不支持直接上传文件夹");
+                    }
+                    else
+                    {
+                        var cleanDir = (CurrentPath ?? "/").Replace('\\', '/').Trim('/');
+                        var remoteDest = string.IsNullOrEmpty(cleanDir) ? "/" + file.Name : $"/{cleanDir}/{file.Name}";
+                        result = await _networkShareService.UploadAsync(ActiveNetworkShare, file.FullPath, remoteDest);
+                        if (result.Success && isMove)
+                            await operationsVm.DeleteAsync(file.FullPath);
+                    }
+                }
+                else if (ClipboardSourceShare == null && ActiveNetworkShare == null)
+                {
+                    // 本地 -> 本地
+                    var destPath = System.IO.Path.Combine(CurrentPath ?? "/storage/emulated/0", file.Name);
+                    result = isMove
+                        ? await operationsVm.MoveAsync(file.FullPath, destPath)
+                        : await operationsVm.CopyAsync(file.FullPath, destPath);
                 }
                 else
                 {
-                    result = await operationsVm.CopyAsync(file.FullPath, destPath);
+                    result = FileOperationResult.Fail("暂不支持网络共享间直接复制");
                 }
 
                 if (result.Success) successCount++;
@@ -375,6 +604,7 @@ public partial class FileExplorerViewModel : ObservableObject
     private void ClearClipboard()
     {
         ClipboardFiles.Clear();
+        ClipboardSourceShare = null;
         ClipboardOperation = null;
         HasClipboardFiles = false;
     }
@@ -411,18 +641,19 @@ public partial class FileExplorerViewModel : ObservableObject
 
     private void UpdateBreadcrumbs()
     {
-        PathBreadcrumbs.Clear();
-        var parts = CurrentPath.Split('/', StringSplitOptions.RemoveEmptyEntries);
+        var crumbs = new List<string> { "/" };
+        var parts = (CurrentPath ?? "/").Split('/', StringSplitOptions.RemoveEmptyEntries);
         var accumulated = "/";
-        PathBreadcrumbs.Add(accumulated);
 
         foreach (var part in parts)
         {
             accumulated = accumulated == "/"
                 ? $"/{part}"
                 : $"{accumulated}/{part}";
-            PathBreadcrumbs.Add(accumulated);
+            crumbs.Add(accumulated);
         }
+
+        PathBreadcrumbs = new ObservableCollection<string>(crumbs);
     }
 
     private List<FileItem> ApplySort(List<FileItem> files)
@@ -431,8 +662,8 @@ public partial class FileExplorerViewModel : ObservableObject
         var sorted = SortMode switch
         {
             FileSortMode.Name => SortAscending
-                ? files.OrderByDescending(f => f.IsDirectory).ThenBy(f => f.Name)
-                : files.OrderByDescending(f => f.IsDirectory).ThenByDescending(f => f.Name),
+                ? files.OrderByDescending(f => f.IsDirectory).ThenBy(f => f.Name, StringComparer.OrdinalIgnoreCase)
+                : files.OrderByDescending(f => f.IsDirectory).ThenByDescending(f => f.Name, StringComparer.OrdinalIgnoreCase),
             FileSortMode.Size => SortAscending
                 ? files.OrderByDescending(f => f.IsDirectory).ThenBy(f => f.Size)
                 : files.OrderByDescending(f => f.IsDirectory).ThenByDescending(f => f.Size),
@@ -440,9 +671,9 @@ public partial class FileExplorerViewModel : ObservableObject
                 ? files.OrderByDescending(f => f.IsDirectory).ThenBy(f => f.LastModified)
                 : files.OrderByDescending(f => f.IsDirectory).ThenByDescending(f => f.LastModified),
             FileSortMode.Type => SortAscending
-                ? files.OrderByDescending(f => f.IsDirectory).ThenBy(f => f.Extension)
-                : files.OrderByDescending(f => f.IsDirectory).ThenByDescending(f => f.Extension),
-            _ => files.OrderByDescending(f => f.IsDirectory).ThenBy(f => f.Name),
+                ? files.OrderByDescending(f => f.IsDirectory).ThenBy(f => f.Extension, StringComparer.OrdinalIgnoreCase)
+                : files.OrderByDescending(f => f.IsDirectory).ThenByDescending(f => f.Extension, StringComparer.OrdinalIgnoreCase),
+            _ => files.OrderByDescending(f => f.IsDirectory).ThenBy(f => f.Name, StringComparer.OrdinalIgnoreCase),
         };
 
         return sorted.ToList();

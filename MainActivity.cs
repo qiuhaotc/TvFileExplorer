@@ -57,12 +57,18 @@ public class MainActivity : Activity
     private FileGridAdapter? _shortcutsAdapter;
     private FileGridAdapter? _subdirAdapter;
 
+    // 主题追踪（用于从设置页返回时热重载）
+    private string _appliedThemeMode = "Light";
+
     // 双击后退退出追踪
     private DateTime _lastBackPressTime;
 
+    private const int NetworkShareRequestCode = 2001;
+
     protected override void OnCreate(Bundle? savedInstanceState)
     {
-        // 显式设置主题（亮/暗），必须在 base.OnCreate 之前
+        // 显式设置主题（亮/暗/跟随系统），必须在 base.OnCreate 之前
+        _appliedThemeMode = AppPreferences.GetThemeMode(this);
         SetTheme(MainApplication.GetAppTheme(this));
 
         base.OnCreate(savedInstanceState);
@@ -75,15 +81,14 @@ public class MainActivity : Activity
         InitializeViews();
         SetupRecyclerView();
         SetupSidebarRecyclerViews();
+        SetupTopBarFocusNavigation();
         BindViewModel();
         SetupButtonEvents();
 
-        // 先加载快捷入口
+        // 先加载快捷入口（包含本地存储 + 已保存的 SMB/FTP 网上邻居）
         _ = _viewModel.LoadShortcutsCommand.ExecuteAsync(null);
 
         // 检查并请求权限（权限就绪后会自动调用 TryLoadDirectory）
-        // 注意：不要在 OnCreate 末尾无条件调用 TryLoadDirectory，
-        // 因为权限不足时加载只会看到空目录
         CheckAndRequestPermissions();
     }
 
@@ -111,55 +116,131 @@ public class MainActivity : Activity
 
     private void SetupSidebarRecyclerViews()
     {
-        // 快捷入口侧边列表（限制最多显示 3 项，超出滚动）
+        // 快捷入口侧边列表（本地存储 + 已保存的 SMB/FTP 网上邻居，超过 4 项可滚动）
         _shortcutsAdapter = new FileGridAdapter(
             new List<FileItem>(),
             isGridView: false,
-            onItemClick: OnShortcutClicked);
+            onItemClick: OnShortcutClicked,
+            onItemLongClick: OnShortcutLongClicked);
         _shortcutsRecyclerView!.SetAdapter(_shortcutsAdapter);
-        _shortcutsRecyclerView.SetLayoutManager(new LinearLayoutManager(this));
-        _shortcutsRecyclerView.HasFixedSize = false; // wrap_content 需要动态测量
         TvFocusHelper.SetupForTv(_shortcutsRecyclerView);
-        // 限制最大可见项数为 3，超出时可滚动
-        _shortcutsRecyclerView.ViewTreeObserver!.GlobalLayout += (s, e) =>
-        {
-            var itemCount = _shortcutsAdapter?.ItemCount ?? 0;
-            if (itemCount > 3)
-            {
-                var singleItemHeight = (int)(48 * Resources!.DisplayMetrics!.Density + 0.5f);
-                var maxHeight = singleItemHeight * 3 + 8; // 3 项 + padding
-                var layoutParams = _shortcutsRecyclerView.LayoutParameters;
-                if (layoutParams != null && layoutParams.Height != maxHeight)
-                {
-                    layoutParams.Height = maxHeight;
-                    _shortcutsRecyclerView.LayoutParameters = layoutParams;
-                }
-            }
-        };
+        _shortcutsRecyclerView.HasFixedSize = false;
 
-        // 子目录侧边列表
+        var shortcutsLm = new TvLinearLayoutManager(this, _shortcutsRecyclerView)
+        {
+            OnFocusUpBoundary = () => _btnBack,
+            OnFocusDownBoundary = () => TvFocusHelper.FindBestFocusTarget(_subdirRecyclerView),
+            OnFocusRightBoundary = () => TvFocusHelper.FindBestFocusTarget(_recyclerView),
+            OnFocusLeftBoundary = null,
+        };
+        _shortcutsRecyclerView.SetLayoutManager(shortcutsLm);
+
+        // 子目录侧边列表（到底锁定，绝不在未滚完或末尾时误跳顶部“退出”按钮）
         _subdirAdapter = new FileGridAdapter(
             new List<FileItem>(),
             isGridView: false,
             onItemClick: OnSubdirectoryClicked);
         _subdirRecyclerView!.SetAdapter(_subdirAdapter);
-        _subdirRecyclerView.SetLayoutManager(new LinearLayoutManager(this));
         TvFocusHelper.SetupForTv(_subdirRecyclerView);
+
+        var subdirLm = new TvLinearLayoutManager(this, _subdirRecyclerView)
+        {
+            OnFocusUpBoundary = () => TvFocusHelper.FindBestFocusTarget(_shortcutsRecyclerView, preferLast: true) ?? _btnBack,
+            OnFocusDownBoundary = null, // 锁住底部边界，防止跳回顶部退出按钮
+            OnFocusRightBoundary = () => TvFocusHelper.FindBestFocusTarget(_recyclerView),
+            OnFocusLeftBoundary = null,
+        };
+        _subdirRecyclerView.SetLayoutManager(subdirLm);
+    }
+
+    private void UpdateShortcutsContainerHeight(int itemCount)
+    {
+        if (_shortcutsRecyclerView == null) return;
+        var layoutParams = _shortcutsRecyclerView.LayoutParameters;
+        if (layoutParams == null) return;
+
+        int targetHeight;
+        if (itemCount > 4)
+        {
+            var singleItemHeight = (int)(60 * Resources!.DisplayMetrics!.Density + 0.5f);
+            targetHeight = singleItemHeight * 4 + 8;
+        }
+        else
+        {
+            targetHeight = ViewGroup.LayoutParams.WrapContent;
+        }
+
+        if (layoutParams.Height != targetHeight)
+        {
+            layoutParams.Height = targetHeight;
+            _shortcutsRecyclerView.LayoutParameters = layoutParams;
+        }
     }
 
     private void SetupRecyclerView()
     {
-        _adapter = new FileGridAdapter(
-            new List<FileItem>(),
-            isGridView: true,
-            onItemClick: OnFileClicked,
-            onItemLongClick: OnFileLongClicked);
+        TvFocusHelper.SetupForTv(_recyclerView!);
+        // 严格按照已记忆的视图模式（网格/列表）初始化，不再硬编码网格
+        UpdateViewMode();
+    }
 
-        _recyclerView!.SetAdapter(_adapter);
-        TvFocusHelper.SetupForTv(_recyclerView);
+    private View? GetTopFocusTargetForFileArea()
+    {
+        if (_clipboardBar?.Visibility == ViewStates.Visible && _btnPaste != null)
+            return _btnPaste;
+        return _btnMenu;
+    }
 
-        // 默认使用网格布局 (4列)
-        _recyclerView.SetLayoutManager(new GridLayoutManager(this, 4));
+    private void SetupTopBarFocusNavigation()
+    {
+        // 从“返回/退出”按 下 -> 直接进入左侧快捷导航或子目录第一项
+        _btnBack?.SetOnKeyListener(new DpadDownKeyListener(() =>
+        {
+            var target = TvFocusHelper.FindBestFocusTarget(_shortcutsRecyclerView)
+                         ?? TvFocusHelper.FindBestFocusTarget(_subdirRecyclerView)
+                         ?? TvFocusHelper.FindBestFocusTarget(_recyclerView);
+            return target?.RequestFocus() ?? false;
+        }));
+
+        // 从“菜单/搜索/排序/视图”按 下 -> 一步到位直接选中右侧文件区（或剪贴板按钮），不再出现空焦点
+        var rightDownListener = new DpadDownKeyListener(() =>
+        {
+            if (_clipboardBar?.Visibility == ViewStates.Visible && _btnPaste != null)
+                return _btnPaste.RequestFocus();
+
+            var target = TvFocusHelper.FindBestFocusTarget(_recyclerView)
+                         ?? TvFocusHelper.FindBestFocusTarget(_shortcutsRecyclerView)
+                         ?? TvFocusHelper.FindBestFocusTarget(_subdirRecyclerView);
+            return target?.RequestFocus() ?? false;
+        });
+
+        _btnMenu?.SetOnKeyListener(rightDownListener);
+        _btnSearch?.SetOnKeyListener(rightDownListener);
+        _btnSort?.SetOnKeyListener(rightDownListener);
+        _btnViewMode?.SetOnKeyListener(rightDownListener);
+
+        // 剪贴板栏按 上/下 同样确定性导航
+        _btnPaste?.SetOnKeyListener(new DpadDownKeyListener(() =>
+        {
+            var target = TvFocusHelper.FindBestFocusTarget(_recyclerView)
+                         ?? TvFocusHelper.FindBestFocusTarget(_shortcutsRecyclerView);
+            return target?.RequestFocus() ?? false;
+        }));
+    }
+
+    private sealed class DpadDownKeyListener : Java.Lang.Object, View.IOnKeyListener
+    {
+        private readonly Func<bool> _onDown;
+        public DpadDownKeyListener(Func<bool> onDown) => _onDown = onDown;
+
+        public bool OnKey(View? v, Keycode keyCode, KeyEvent? e)
+        {
+            if (e?.Action == KeyEventActions.Down && keyCode == Keycode.DpadDown)
+            {
+                return _onDown();
+            }
+            return false;
+        }
     }
 
     private void BindViewModel()
@@ -203,7 +284,9 @@ public class MainActivity : Activity
             }
             else if (e.PropertyName == nameof(FileExplorerViewModel.Shortcuts))
             {
-                _shortcutsAdapter?.UpdateFiles(_viewModel.Shortcuts.ToList());
+                var list = _viewModel.Shortcuts.ToList();
+                _shortcutsAdapter?.UpdateFiles(list);
+                UpdateShortcutsContainerHeight(list.Count);
             }
             else if (e.PropertyName == nameof(FileExplorerViewModel.IsAtRoot))
             {
@@ -285,13 +368,66 @@ public class MainActivity : Activity
         }
     }
 
-    private void OnShortcutClicked(FileItem shortcut)
+    private async void OnShortcutClicked(FileItem shortcut)
     {
-        if (_viewModel == null || shortcut.IsDirectory == false) return;
+        if (_viewModel == null || !shortcut.IsDirectory) return;
 
-        // 如果是存储设备（非文件夹路径），尝试打开
-        _viewModel.CurrentPath = shortcut.FullPath;
-        _ = _viewModel.LoadDirectoryCommand.ExecuteAsync(null);
+        // 如果是已配置的网上邻居（SMB / FTP），直接在主界面连接并浏览
+        if (shortcut.IsNetworkShareEntry && !string.IsNullOrEmpty(shortcut.NetworkShareId))
+        {
+            var ok = await _viewModel.OpenNetworkShareByIdAsync(shortcut.NetworkShareId);
+            if (!ok)
+            {
+                ShowToast(_viewModel.StatusText);
+            }
+            return;
+        }
+
+        // 本地存储设备：切回本地模式
+        await _viewModel.NavigateToLocalPathAsync(shortcut.FullPath);
+    }
+
+    private void OnShortcutLongClicked(FileItem shortcut)
+    {
+        if (!shortcut.IsNetworkShareEntry || string.IsNullOrEmpty(shortcut.NetworkShareId))
+            return;
+
+        var options = new[] { "打开此共享", "管理网络共享", "从主界面移除" };
+        var builder = new AlertDialog.Builder(this);
+        builder.SetTitle($"{(shortcut.NetworkProtocol == NetworkProtocol.Ftp ? "📡" : "🌐")} {shortcut.Name}");
+        var adapter = new ArrayAdapter<string>(this, Resource.Layout.item_dialog_menu, Android.Resource.Id.Text1, options);
+        builder.SetAdapter(adapter, async (s, e) =>
+        {
+            if (e.Which == 0)
+            {
+                if (_viewModel != null)
+                {
+                    var ok = await _viewModel.OpenNetworkShareByIdAsync(shortcut.NetworkShareId);
+                    if (!ok) ShowToast(_viewModel.StatusText);
+                }
+            }
+            else if (e.Which == 1)
+            {
+                var intent = new Intent(this, typeof(Views.NetworkShareActivity));
+                StartActivityForResult(intent, NetworkShareRequestCode);
+            }
+            else if (e.Which == 2)
+            {
+                var store = MainApplication.Services.GetRequiredService<Services.NetworkShareStore>();
+                store.Delete(shortcut.NetworkShareId);
+                ShowToast("已移除该网络共享");
+                if (_viewModel != null)
+                {
+                    if (_viewModel.ActiveNetworkShare?.Id == shortcut.NetworkShareId)
+                    {
+                        await _viewModel.NavigateToLocalPathAsync("/storage/emulated/0");
+                    }
+                    await _viewModel.LoadShortcutsCommand.ExecuteAsync(null);
+                }
+            }
+        });
+        builder.SetNegativeButton(GetString(Resource.String.cancel), (s, e) => { });
+        builder.Create()?.Show();
     }
 
     private void OnSubdirectoryClicked(FileItem subdir)
@@ -560,6 +696,23 @@ public class MainActivity : Activity
     {
         base.OnResume();
 
+        // 若用户在设置页更改了主题，立即重建主界面使新主题生效
+        var latestTheme = AppPreferences.GetThemeMode(this);
+        if (!string.Equals(latestTheme, _appliedThemeMode, StringComparison.Ordinal))
+        {
+            Recreate();
+            return;
+        }
+
+        // 同步设置页改动的排序、隐藏文件、默认网格/列表偏好
+        _viewModel?.ReloadPreferences();
+
+        // 刷新左侧快捷导航（确保新配置或删除的 SMB / FTP 网上邻居立即反映在主界面）
+        if (_viewModel != null)
+        {
+            _ = _viewModel.LoadShortcutsCommand.ExecuteAsync(null);
+        }
+
         // 从设置返回后重新检查权限
         if (_hasShownPermissionDialog && _viewModel is { IsLoading: false } && _viewModel.Files.Count == 0)
         {
@@ -598,6 +751,17 @@ public class MainActivity : Activity
     protected override void OnActivityResult(int requestCode, Result resultCode, Intent? data)
     {
         base.OnActivityResult(requestCode, resultCode, data);
+
+        if (requestCode == NetworkShareRequestCode && resultCode == Result.Ok && data != null)
+        {
+            var openShareId = data.GetStringExtra("openShareId");
+            if (!string.IsNullOrEmpty(openShareId) && _viewModel != null)
+            {
+                _ = _viewModel.LoadShortcutsCommand.ExecuteAsync(null);
+                _ = _viewModel.OpenNetworkShareByIdAsync(openShareId);
+            }
+            return;
+        }
 
         if (requestCode == PermissionRequestCode)
         {
@@ -661,8 +825,17 @@ public class MainActivity : Activity
         if (file.IsDirectory)
         {
             await _viewModel.NavigateToFolderCommand.ExecuteAsync(file);
+            return;
         }
-        else if (file.FileType == FileType.Apk)
+
+        // 网络共享远程文件：提供下载 / 下载并打开（或安装 APK）
+        if (_viewModel.IsBrowsingNetwork && _viewModel.ActiveNetworkShare != null)
+        {
+            ShowRemoteFileActionDialog(_viewModel.ActiveNetworkShare, file);
+            return;
+        }
+
+        if (file.FileType == FileType.Apk)
         {
             // APK 文件：直接弹窗处理，避免 TV 上启动 FilePreviewActivity 失败
             ShowToast($"已选择: {file.Name}");
@@ -671,27 +844,100 @@ public class MainActivity : Activity
         else
         {
             // 其他文件：使用预览 Activity 或系统应用打开
-            var previewService = MainApplication.Services.GetRequiredService<Services.IFilePreviewService>();
+            await OpenLocalFileAsync(file.FullPath);
+        }
+    }
 
-            if (previewService.CanPreview(file.FullPath))
+    private async Task OpenLocalFileAsync(string localFilePath)
+    {
+        var previewService = MainApplication.Services.GetRequiredService<Services.IFilePreviewService>();
+
+        if (previewService.CanPreview(localFilePath))
+        {
+            try
             {
-                try
-                {
-                    var intent = new Android.Content.Intent(this, typeof(Views.FilePreviewActivity));
-                    intent.PutExtra("filePath", file.FullPath);
-                    StartActivity(intent);
-                }
-                catch (Exception ex)
-                {
-                    DebugToast($"无法打开预览: {ex.Message}");
-                    await previewService.OpenFileAsync(file.FullPath);
-                }
+                var intent = new Android.Content.Intent(this, typeof(Views.FilePreviewActivity));
+                intent.PutExtra("filePath", localFilePath);
+                StartActivity(intent);
             }
-            else
+            catch (Exception ex)
             {
-                await previewService.OpenFileAsync(file.FullPath);
+                DebugToast($"无法打开预览: {ex.Message}");
+                await previewService.OpenFileAsync(localFilePath);
             }
         }
+        else
+        {
+            await previewService.OpenFileAsync(localFilePath);
+        }
+    }
+
+    private void ShowRemoteFileActionDialog(NetworkShareInfo share, FileItem file)
+    {
+        var builder = new AlertDialog.Builder(this);
+        builder.SetTitle($"{(share.Protocol == NetworkProtocol.Ftp ? "📡" : "🌐")} {file.Name}");
+        builder.SetMessage($"大小: {file.FormattedSize}\n来源: {share.ProtocolTag} · {share.DisplayName}\n\n请选择操作：");
+
+        if (file.FileType == FileType.Apk)
+        {
+            builder.SetPositiveButton("⬇ 下载并安装", async (s, e) =>
+            {
+                var localPath = await DownloadRemoteFileToDownloadsAsync(share, file);
+                if (!string.IsNullOrEmpty(localPath))
+                {
+                    await InstallApkAsync(localPath);
+                }
+            });
+        }
+        else
+        {
+            builder.SetPositiveButton("📂 下载并打开", async (s, e) =>
+            {
+                var localPath = await DownloadRemoteFileToDownloadsAsync(share, file);
+                if (!string.IsNullOrEmpty(localPath))
+                {
+                    await OpenLocalFileAsync(localPath);
+                }
+            });
+        }
+
+        builder.SetNeutralButton("⬇ 仅下载到 Download", async (s, e) =>
+        {
+            await DownloadRemoteFileToDownloadsAsync(share, file);
+        });
+        builder.SetNegativeButton(GetString(Resource.String.cancel), (s, e) => { });
+        builder.Create()?.Show();
+    }
+
+    private async Task<string?> DownloadRemoteFileToDownloadsAsync(NetworkShareInfo share, FileItem file)
+    {
+        var networkService = MainApplication.Services.GetRequiredService<Services.INetworkShareService>();
+        var localDir = Android.OS.Environment.ExternalStorageDirectory?.AbsolutePath ?? "/storage/emulated/0";
+        var downloadDir = Path.Combine(localDir, "Download");
+        var localPath = Path.Combine(downloadDir, file.Name);
+
+        ShowToast($"开始下载: {file.Name}");
+        if (_statusText != null) _statusText.Text = $"正在下载 {file.Name}...";
+
+        var progress = new Progress<double>(p =>
+        {
+            RunOnUiThread(() =>
+            {
+                if (_statusText != null) _statusText.Text = $"下载 {file.Name}: {p:F0}%";
+            });
+        });
+
+        var result = await networkService.DownloadAsync(share, file.FullPath, localPath, progress);
+        if (result.Success)
+        {
+            ShowToast($"已下载到 Download/{file.Name}");
+            if (_statusText != null) _statusText.Text = $"已下载: {file.Name}";
+            return localPath;
+        }
+
+        ShowToast($"下载失败: {result.Message}");
+        if (_statusText != null) _statusText.Text = $"下载失败: {result.Message}";
+        return null;
     }
 
     private async Task ShowApkActionDialogAsync(FileItem file)
@@ -783,8 +1029,60 @@ public class MainActivity : Activity
             return;
         }
 
+        if (_viewModel.IsBrowsingNetwork && _viewModel.ActiveNetworkShare != null)
+        {
+            ShowRemoteFileContextMenu(_viewModel.ActiveNetworkShare, file);
+            return;
+        }
+
         // 单选长按：弹出上下文菜单
         ShowFileContextMenu(file);
+    }
+
+    private void ShowRemoteFileContextMenu(NetworkShareInfo share, FileItem file)
+    {
+        var options = new List<string>();
+        if (!file.IsDirectory)
+        {
+            options.Add("⬇ 下载到 Download");
+            options.Add("📋 复制到本地剪贴板");
+        }
+        options.Add("🗑️ 删除远程项目");
+
+        var builder = new AlertDialog.Builder(this);
+        builder.SetTitle($"🌐 {file.Name}");
+        var adapter = new ArrayAdapter<string>(this, Resource.Layout.item_dialog_menu, Android.Resource.Id.Text1, options);
+        builder.SetAdapter(adapter, async (s, e) =>
+        {
+            var selected = options[e.Which];
+            if (selected == "⬇ 下载到 Download")
+            {
+                await DownloadRemoteFileToDownloadsAsync(share, file);
+            }
+            else if (selected == "📋 复制到本地剪贴板")
+            {
+                _viewModel?.CopyToClipboardCommand.Execute(new List<FileItem> { file });
+                ShowToast("已加入剪贴板，切回本地目录后点击粘贴即可下载");
+            }
+            else if (selected == "🗑️ 删除远程项目")
+            {
+                var confirm = new AlertDialog.Builder(this);
+                confirm.SetTitle("删除远程项目");
+                confirm.SetMessage($"确定要删除远程 \"{file.Name}\" 吗？此操作不可恢复。");
+                confirm.SetPositiveButton(GetString(Resource.String.ok), async (cs, ce) =>
+                {
+                    var netSvc = MainApplication.Services.GetRequiredService<Services.INetworkShareService>();
+                    var res = await netSvc.DeleteAsync(share, file.FullPath);
+                    ShowToast(res.Success ? "已删除" : $"删除失败: {res.Message}");
+                    if (_viewModel != null)
+                        await _viewModel.RefreshCommand.ExecuteAsync(null);
+                });
+                confirm.SetNegativeButton(GetString(Resource.String.cancel), (cs, ce) => { });
+                confirm.Create()?.Show();
+            }
+        });
+        builder.SetNegativeButton(GetString(Resource.String.cancel), (s, e) => { });
+        builder.Create()?.Show();
     }
 
     private void ShowFileContextMenu(FileItem file)
@@ -994,7 +1292,8 @@ public class MainActivity : Activity
         }
         else if (action == "🌐 网络共享")
         {
-            StartActivity(new Android.Content.Intent(this, typeof(Views.NetworkShareActivity)));
+            var intent = new Android.Content.Intent(this, typeof(Views.NetworkShareActivity));
+            StartActivityForResult(intent, NetworkShareRequestCode);
         }
         else if (action == "⚙️ 设置")
         {
@@ -1107,8 +1406,19 @@ public class MainActivity : Activity
             var folderName = input.Text?.Trim();
             if (!string.IsNullOrEmpty(folderName) && _viewModel != null)
             {
-                var newPath = Path.Combine(_viewModel.CurrentPath, folderName);
-                await _operationsViewModel!.CreateFolderAsync(newPath);
+                if (_viewModel.IsBrowsingNetwork && _viewModel.ActiveNetworkShare != null)
+                {
+                    var netSvc = MainApplication.Services.GetRequiredService<Services.INetworkShareService>();
+                    var cleanDir = (_viewModel.CurrentPath ?? "/").Replace('\\', '/').Trim('/');
+                    var remoteNewPath = string.IsNullOrEmpty(cleanDir) ? "/" + folderName : $"/{cleanDir}/{folderName}";
+                    var res = await netSvc.CreateDirectoryAsync(_viewModel.ActiveNetworkShare, remoteNewPath);
+                    ShowToast(res.Success ? "文件夹创建成功" : $"创建失败: {res.Message}");
+                }
+                else
+                {
+                    var newPath = Path.Combine(_viewModel.CurrentPath, folderName);
+                    await _operationsViewModel!.CreateFolderAsync(newPath);
+                }
                 await _viewModel.RefreshCommand.ExecuteAsync(null);
             }
         });
@@ -1144,13 +1454,31 @@ public class MainActivity : Activity
 
         if (_viewModel.IsGridView)
         {
-            _recyclerView.SetLayoutManager(new GridLayoutManager(this, 4));
+            var gridLm = new TvGridLayoutManager(this, 4, _recyclerView)
+            {
+                OnFocusUpBoundary = GetTopFocusTargetForFileArea,
+                OnFocusDownBoundary = null, // 锁住最后一行（含左下角），绝不斜跳到侧边子目录菜单
+                OnFocusLeftBoundary = () =>
+                    TvFocusHelper.FindBestFocusTarget(_subdirRecyclerView)
+                    ?? TvFocusHelper.FindBestFocusTarget(_shortcutsRecyclerView),
+                OnFocusRightBoundary = null,
+            };
+            _recyclerView.SetLayoutManager(gridLm);
             _viewModeIndicator!.Text = "⊞ 网格";
             _btnViewMode!.Text = "☰ 列表";
         }
         else
         {
-            _recyclerView.SetLayoutManager(new LinearLayoutManager(this));
+            var listLm = new TvLinearLayoutManager(this, _recyclerView)
+            {
+                OnFocusUpBoundary = GetTopFocusTargetForFileArea,
+                OnFocusDownBoundary = null, // 锁住最后一项，绝不乱跳
+                OnFocusLeftBoundary = () =>
+                    TvFocusHelper.FindBestFocusTarget(_subdirRecyclerView)
+                    ?? TvFocusHelper.FindBestFocusTarget(_shortcutsRecyclerView),
+                OnFocusRightBoundary = null,
+            };
+            _recyclerView.SetLayoutManager(listLm);
             _viewModeIndicator!.Text = "☰ 列表";
             _btnViewMode!.Text = "⊞ 网格";
         }
@@ -1174,21 +1502,41 @@ public class MainActivity : Activity
 
         _pathBreadcrumbLayout.RemoveAllViews();
 
+        // 从当前主题读取主文字颜色，兼容亮色与暗色主题
+        var typedValue = new Android.Util.TypedValue();
+        Theme?.ResolveAttribute(Android.Resource.Attribute.TextColorPrimary, typedValue, true);
+        var textColor = typedValue.ResourceId != 0
+            ? ContextCompat.GetColor(this, typedValue.ResourceId)
+            : typedValue.Data;
+
         var breadcrumbs = _viewModel.PathBreadcrumbs;
+        var activeShare = _viewModel.ActiveNetworkShare;
+
         for (int i = 0; i < breadcrumbs.Count; i++)
         {
             var crumb = breadcrumbs[i];
-            var displayName = i == 0 ? "🏠" : crumb.Split('/').LastOrDefault() ?? crumb;
+            string displayName;
+            if (i == 0)
+            {
+                displayName = activeShare != null
+                    ? $"{(activeShare.Protocol == NetworkProtocol.Ftp ? "📡" : "🌐")} {activeShare.DisplayName}"
+                    : "🏠";
+            }
+            else
+            {
+                displayName = crumb.Split('/').LastOrDefault() ?? crumb;
+            }
 
+            // 面包屑仅作展示与触摸点击，设为不可聚焦以防止顶栏按“下”时落入隐形焦点
             var textView = new TextView(this)
             {
                 Text = i < breadcrumbs.Count - 1 ? $"{displayName}  ›  " : displayName,
-                TextSize = 20,
+                TextSize = 18,
+                Focusable = false,
+                FocusableInTouchMode = false,
+                Clickable = true,
             };
-            textView.SetTextColor(Android.Graphics.Color.White);
-            textView.Focusable = true;
-            textView.FocusableInTouchMode = true;
-            textView.Clickable = true;
+            textView.SetTextColor(new Android.Graphics.Color(textColor));
 
             var pathToNavigate = crumb;
             textView.Click += async (s, e) =>

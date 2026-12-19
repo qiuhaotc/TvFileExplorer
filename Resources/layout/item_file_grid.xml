@@ -25,7 +25,7 @@
             android:textSize="36sp"
             android:text="📄" />
 
-        <!-- 文件名（焦点时滚动显示完整名称） -->
+        <!-- 文件名（焦点时由父容器通过 Selected=true 触发跑马灯，自身不可单独聚焦） -->
         <TextView
             android:id="@+id/itemName"
             style="@style/TvLabel"
@@ -36,8 +36,8 @@
             android:singleLine="true"
             android:ellipsize="marquee"
             android:marqueeRepeatLimit="marquee_forever"
-            android:focusable="true"
-            android:focusableInTouchMode="true"
+            android:focusable="false"
+            android:focusableInTouchMode="false"
             android:layout_marginTop="8dp"
             android:text="filename" />
 

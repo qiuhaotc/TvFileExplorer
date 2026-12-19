@@ -3,11 +3,14 @@ using TvFileExplorer.Models;
 namespace TvFileExplorer.Services;
 
 /// <summary>
-/// 网络共享服务接口 (SMB/CIFS)
+/// 网络共享服务接口 (SMB/CIFS 与 FTP)
 /// </summary>
 public interface INetworkShareService
 {
-    /// <summary>扫描局域网中的 SMB 主机</summary>
+    /// <summary>最近一次操作失败的详细错误信息</summary>
+    string? LastError { get; }
+
+    /// <summary>扫描局域网中的 SMB / FTP 主机</summary>
     Task<List<NetworkShareInfo>> ScanNetworkAsync(CancellationToken cancellationToken = default);
 
     /// <summary>连接到网络共享</summary>

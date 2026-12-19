@@ -28,6 +28,9 @@
             android:layout_height="match_parent"
             android:layout_weight="1"
             android:text="返回"
+            android:nextFocusUp="@+id/btnBack"
+            android:nextFocusLeft="@+id/btnBack"
+            android:nextFocusRight="@+id/btnMenu"
             android:layout_marginEnd="3dp" />
 
         <Button
@@ -37,6 +40,9 @@
             android:layout_height="match_parent"
             android:layout_weight="1"
             android:text="菜单"
+            android:nextFocusUp="@+id/btnMenu"
+            android:nextFocusLeft="@+id/btnBack"
+            android:nextFocusRight="@+id/btnSearch"
             android:layout_marginEnd="3dp" />
 
         <Button
@@ -46,6 +52,9 @@
             android:layout_height="match_parent"
             android:layout_weight="1"
             android:text="搜索"
+            android:nextFocusUp="@+id/btnSearch"
+            android:nextFocusLeft="@+id/btnMenu"
+            android:nextFocusRight="@+id/btnSort"
             android:layout_marginEnd="3dp" />
 
         <Button
@@ -55,6 +64,9 @@
             android:layout_height="match_parent"
             android:layout_weight="1"
             android:text="排序"
+            android:nextFocusUp="@+id/btnSort"
+            android:nextFocusLeft="@+id/btnSearch"
+            android:nextFocusRight="@+id/btnViewMode"
             android:layout_marginEnd="3dp" />
 
         <Button
@@ -64,6 +76,9 @@
             android:layout_height="match_parent"
             android:layout_weight="1"
             android:text="视图"
+            android:nextFocusUp="@+id/btnViewMode"
+            android:nextFocusLeft="@+id/btnSort"
+            android:nextFocusRight="@+id/btnViewMode"
             android:layout_marginEnd="3dp" />
     </LinearLayout>
 
@@ -97,8 +112,8 @@
         android:paddingRight="12dp"
         android:background="@color/tv_focus_highlight"
         android:visibility="gone"
-        android:focusable="true"
-        android:clickable="true">
+        android:focusable="false"
+        android:clickable="false">
 
         <TextView
             android:id="@+id/clipboardText"
@@ -155,7 +170,7 @@
                     android:padding="10dp"
                     android:background="?attr/tvColorCardBg" />
 
-                <!-- 快捷入口列表（自适应高度，超过3项可滚动） -->
+                <!-- 快捷入口列表（自适应高度，超过4项可滚动） -->
                 <androidx.recyclerview.widget.RecyclerView
                     android:id="@+id/shortcutsRecyclerView"
                     android:layout_width="match_parent"
@@ -163,8 +178,9 @@
                     android:minHeight="0dp"
                     android:padding="4dp"
                     android:scrollbars="vertical"
-                    android:focusable="true"
-                    android:focusableInTouchMode="true" />
+                    android:focusable="false"
+                    android:focusableInTouchMode="false"
+                    android:descendantFocusability="afterDescendants" />
 
                 <!-- 子目录标题 -->
                 <TextView
@@ -184,8 +200,9 @@
                     android:layout_weight="1"
                     android:padding="4dp"
                     android:scrollbars="vertical"
-                    android:focusable="true"
-                    android:focusableInTouchMode="true" />
+                    android:focusable="false"
+                    android:focusableInTouchMode="false"
+                    android:descendantFocusability="afterDescendants" />
             </LinearLayout>
         </FrameLayout>
 
@@ -244,8 +261,8 @@
                 android:padding="6dp"
                 android:clipToPadding="false"
                 android:scrollbars="none"
-                android:focusable="true"
-                android:focusableInTouchMode="true"
+                android:focusable="false"
+                android:focusableInTouchMode="false"
                 android:descendantFocusability="afterDescendants"
                 android:fadeScrollbars="true" />
         </LinearLayout>

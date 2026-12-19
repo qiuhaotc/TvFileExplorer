@@ -57,6 +57,8 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
+                android:focusable="false"
+                android:clickable="false"
                 android:descendantFocusability="afterDescendants"
                 android:layout_marginBottom="16dp">
 
@@ -102,6 +104,8 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
+                android:focusable="false"
+                android:clickable="false"
                 android:descendantFocusability="afterDescendants"
                 android:layout_marginBottom="16dp">
 
@@ -159,6 +163,8 @@
             <LinearLayout
                 style="@style/TvCard"
                 android:layout_width="match_parent"
+                android:focusable="false"
+                android:clickable="false"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
                 android:descendantFocusability="afterDescendants"
@@ -212,6 +218,8 @@
             <LinearLayout
                 style="@style/TvCard"
                 android:layout_width="match_parent"
+                android:focusable="false"
+                android:clickable="false"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
                 android:layout_marginBottom="16dp">
