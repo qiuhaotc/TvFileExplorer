@@ -7,7 +7,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <ApplicationId>com.qiuhaotc.tvfileexplorer</ApplicationId>
     <ApplicationVersion>1</ApplicationVersion>
-    <ApplicationDisplayVersion>0.3.0</ApplicationDisplayVersion>
+    <ApplicationDisplayVersion>0.4.0</ApplicationDisplayVersion>
     <TrimMode>full</TrimMode>
     <AndroidSigningKeyStore>tvfileexplorer.keystore</AndroidSigningKeyStore>
     <!-- 支持 32 位和 64 位架构 (修复电视不兼容问题) -->
