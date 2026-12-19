@@ -1,18 +1,21 @@
 ---
 name: release-publish
-description: 强制 TvFileExplorer 在推送到远程时根据本地提交自动计算三段式版本号（vMAJOR.MINOR.PATCH）、同步 csproj 版本、生成发布报告并自动打 tag 推送以触发 GitHub Actions 发布流程（未推送的本地开发过程中不要提前升版本）。USE FOR：在本仓库执行推送到远程（git push）、发版、打 tag、生成版本报告、准备发布提交；判断改动属于大/中/小版本。DO NOT USE FOR：只读版本历史查询、尚未准备推送/发版的本地开发修改。
+description: 在 TvFileExplorer 包含功能/代码修改或上次发布失败后推送到远程时，强制根据本地提交自动计算三段式版本号（vMAJOR.MINOR.PATCH）、同步 csproj 与程序版本、生成发布报告并自动打 tag 推送以触发 GitHub Actions 发布流程（纯文档/规则改动且上次发布成功时无需打 tag；未推送的本地开发期间不要提前升版本）。USE FOR：在本仓库推送包含功能/代码改动的提交、上次发布失败后重新发版、打 tag、生成版本报告、准备发布提交；判断改动属于大/中/小版本。DO NOT USE FOR：只读版本历史查询、尚未准备推送/发版的本地开发修改、上次发布成功且仅修改文档/skills/规则的推送。
 ---
 
-# TvFileExplorer 强制版本发布与远程推送规则
+# TvFileExplorer 版本发布与远程推送规则
 
-本项目采用**推送即打 tag 发版**机制，版本号同步写入 `TvFileExplorer.csproj` 的 `<ApplicationDisplayVersion>` 与 Git annotated tag `vMAJOR.MINOR.PATCH`。
-推送 tag 后，`.github/workflows/release-android.yml` 会校验 tag 与 csproj 版本一致、读取 tag 内附带的发布报告、注入 `versionName` / `versionCode` 打包 APK 并自动发布 GitHub Release。
+本项目采用**条件强制打 tag 发版**机制，版本号统一以 `TvFileExplorer.csproj` 的 `<ApplicationDisplayVersion>` 为单一来源，同步到 Android APK 的 `versionName`、程序内「设置 → 关于」版本显示以及 Git annotated tag `vMAJOR.MINOR.PATCH`。
+推送 tag 后，`.github/workflows/release-android.yml` 会校验 tag 与 csproj 版本一致、校验 `AndroidManifest.xml` 未硬编码版本、读取 tag 内附带的发布报告、注入 `versionName` / `versionCode` 打包 APK 并自动发布 GitHub Release。
 
-## 何时提升与打 tag
+## 何时触发升版本与打 tag
 
 - **仅在准备推送到远程时执行**：本地开发、连续修改、尚未要求推送到远程期间，**保持 `TvFileExplorer.csproj` 的 `<ApplicationDisplayVersion>` 不变，不要提前升版本，也不要手工打临时 tag**。
 - 一批改动包含多次本地提交时，推送到远程前按自上一个 tag 以来的**全部本地提交**一次性归类计算新版本，而不是每个小提交都发一版。
-- **推送到远程时强制执行**：只要在本仓库执行推送到远程（`git push`）操作，**必须**按本技能自动生成版本报告、更新 `<ApplicationDisplayVersion>` 和 `CHANGELOG.md`、自动创建 annotated tag `vMAJOR.MINOR.PATCH`，并将分支与 tag 一并推送到远程以自动触发发布流程（除非用户明确说明“只推送分支，不发版/不打 tag”）。
+- **满足以下任一条件时，推送到远程必须执行本技能并打 tag**（除非用户明确说明“只推送分支，不发版/不打 tag”）：
+  1. **功能/代码修改**：本次推送包含程序功能新增、交互/界面变更、缺陷修复、资源/清单/依赖或构建产物相关修改；
+  2. **上次发布失败**：最近一次 GitHub Actions 发布流程失败（例如最新 tag 对应的 Release 未成功发布），本次推送用于修复发布问题并重新触发发布。
+- **无需打 tag 的情况**：若上次发布已成功，且本次推送仅包含纯文档（`readme*.md`、`需求.md` 等）、注释、agent skills（`.agents/`）或仓库规则（`AGENTS.md`）等非功能改动，直接推送分支即可，不需要升版本或打 tag。
 
 ## 版本格式与档位
 
@@ -22,10 +25,10 @@ description: 强制 TvFileExplorer 在推送到远程时根据本地提交自动
 |---|---|---|
 | **大更新**：破坏性变更、重大功能里程碑、架构重写（**须用户明确指示**） | 主版本号 +1，次、修订号归零 | `v0.2.3` → `v1.0.0` |
 | **功能更新**：新增功能、行为变化、界面增强（`feat:` / 新增 / 支持） | 次版本号 +1，修订号归零 | `v0.1.1` → `v0.2.0` |
-| **小 bug 修复与维护**：缺陷修复、重构、文档、skills、CI（`fix:` / `refactor:` / `chore:`） | 修订号 +1 | `v0.1.0` → `v0.1.1` |
+| **小 bug 修复与维护**：缺陷修复、发布流水线修复、重构（`fix:` / `refactor:` / `chore:`） | 修订号 +1 | `v0.1.0` → `v0.1.1` |
 
 - 没有用户明确指示，**不得**擅自提升主版本号；不确定归入哪一档时先询问用户。
-- 每次推送到远程的发布（包括纯文档、skills、CI 变更）都必须递增版本并打新 tag，避免与已有 tag 冲突。
+- 触发发版时必须递增版本并打新 tag，绝不覆盖已有 tag。
 
 ## 推送发布标准步骤
 

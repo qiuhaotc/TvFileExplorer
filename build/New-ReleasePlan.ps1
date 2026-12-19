@@ -1,4 +1,4 @@
-[CmdletBinding()]
+﻿[CmdletBinding()]
 param(
     [string]$RepositoryRoot = '',
     [string]$BaseTag = '',
@@ -68,15 +68,37 @@ function Invoke-GitUtf8
     $psi.StandardErrorEncoding = [System.Text.Encoding]::UTF8
 
     $allArgs = @('-c', 'core.quotepath=false') + $Arguments
-    foreach ($arg in $allArgs)
+    if ($PSVersionTable.PSVersion.Major -ge 6)
     {
-        $escaped = if ($arg -match '[\s"]') { '"' + ($arg -replace '"', '\"') + '"' } else { $arg }
-        $psi.Arguments = if ([string]::IsNullOrEmpty($psi.Arguments)) { $escaped } else { "$($psi.Arguments) $escaped" }
+        foreach ($arg in $allArgs)
+        {
+            $null = $psi.ArgumentList.Add($arg)
+        }
+    }
+    else
+    {
+        $quotedArgs = foreach ($arg in $allArgs)
+        {
+            if ([string]::IsNullOrEmpty($arg))
+            {
+                '""'
+            }
+            elseif ($arg -match '[\s"]')
+            {
+                '"' + ($arg -replace '(\\*)"', '$1$1\"' -replace '(\\+)$', '$1$1') + '"'
+            }
+            else
+            {
+                $arg
+            }
+        }
+        $psi.Arguments = $quotedArgs -join ' '
     }
 
     $proc = [System.Diagnostics.Process]::Start($psi)
+    $stderrTask = $proc.StandardError.ReadToEndAsync()
     $stdout = $proc.StandardOutput.ReadToEnd()
-    $stderr = $proc.StandardError.ReadToEnd()
+    $stderr = $stderrTask.GetAwaiter().GetResult()
     $proc.WaitForExit()
 
     if ($proc.ExitCode -ne 0)
@@ -132,7 +154,8 @@ function Get-CommitEntriesFromGit
         $body = if ($parts.Length -ge 3) { $parts[2].Trim() } else { '' }
 
         if ([string]::IsNullOrWhiteSpace($subject)) { continue }
-        if ($subject -match '^chore\(release\):') { continue }
+        # 仅跳过脚本自动生成的发版提交，不误伤普通的 chore(release) 流水线改动提交
+        if ($subject -match '^chore\(release\):\s*(publish|prepare)\s+v\d+\.\d+\.\d+\b') { continue }
 
         $entries.Add([pscustomobject]@{
             Hash    = $hash
@@ -152,25 +175,38 @@ function Classify-Commit
     $body = "$($Entry.Body)".Trim()
     $full = "$subject`n$body"
 
-    # 主版本号（大更新 / 破坏性变更）
+    # 1. 优先识别显式 BREAKING CHANGE 或 Conventional Commits 前缀，防止正文中包含中文关键词导致误判
     if ($full -match '(?i)BREAKING[\s-]CHANGE\s*:' -or
         $subject -match '^[a-zA-Z]+(\([^)]+\))?!:' -or
-        $subject -match '(?i)^major(\([^)]+\))?:' -or
-        $subject -match '(大更新|重大更新|不兼容变更|架构重构)')
+        $subject -match '(?i)^major(\([^)]+\))?:')
     {
         return 'major'
     }
 
-    # 次版本号（功能更新）
-    if ($subject -match '(?i)^feat(\([^)]+\))?:' -or
-        $subject -match '(新增|添加|支持|实现|功能|引入)')
+    if ($subject -match '(?i)^(?<Type>[a-zA-Z]+)(\([^)]+\))?:')
+    {
+        switch ($Matches['Type'].ToLowerInvariant())
+        {
+            'feat'    { return 'minor' }
+            'fix'     { return 'fix' }
+            'bugfix'  { return 'fix' }
+            'hotfix'  { return 'fix' }
+            default   { return 'other' }
+        }
+    }
+
+    # 2. 无标准前缀时，回退至中文关键词启发式分类
+    if ($subject -match '(大更新|重大更新|不兼容变更|架构重构)')
+    {
+        return 'major'
+    }
+
+    if ($subject -match '(新增|添加|支持|实现|功能|引入)')
     {
         return 'minor'
     }
 
-    # 修订号（小 bug 修复）
-    if ($subject -match '(?i)^(fix|bugfix|hotfix)(\([^)]+\))?:' -or
-        $subject -match '(修复|解决|修正|bug|崩溃|闪退)')
+    if ($subject -match '(修复|解决|修正|bug|崩溃|闪退)')
     {
         return 'fix'
     }

@@ -48,9 +48,9 @@ jobs:
           }
 
           $planScript = Join-Path $env:GITHUB_WORKSPACE 'build/New-ReleasePlan.ps1'
-          $patchPlan = & $planScript -BaseTag 'v0.1' -Commits @('fix: resolve focus jump on folder open')
-          if ($patchPlan.NextTag -ne 'v0.1.1' -or $patchPlan.BumpLevel -ne 'patch') {
-            throw "Expected v0.1.1 (patch), got $($patchPlan.NextTag) ($($patchPlan.BumpLevel))"
+          $patchPlan = & $planScript -BaseTag 'v0.1' -Commits @('fix: 修复列表功能崩溃', 'docs: 更新 README 功能特性')
+          if ($patchPlan.NextTag -ne 'v0.1.1' -or $patchPlan.BumpLevel -ne 'patch' -or $patchPlan.FixCount -ne 1 -or $patchPlan.OtherCount -ne 1) {
+            throw "Expected v0.1.1 (patch, fix=1, other=1), got $($patchPlan.NextTag) ($($patchPlan.BumpLevel), fix=$($patchPlan.FixCount), other=$($patchPlan.OtherCount))"
           }
 
           $minorPlan = & $planScript -BaseTag 'v1.2.3' -Commits @('feat: add file size and timestamps in list view', 'fix: typo')
@@ -69,6 +69,14 @@ jobs:
           }
           if ($null -eq $project.SelectSingleNode('/Project/PropertyGroup/ApplicationDisplayVersion')) {
             throw 'ApplicationDisplayVersion is missing in project file.'
+          }
+
+          [xml]$manifest = Get-Content -LiteralPath 'AndroidManifest.xml' -Raw
+          $manifestNode = $manifest.SelectSingleNode('/manifest')
+          $androidNs = 'http://schemas.android.com/apk/res/android'
+          if ($null -ne $manifestNode.Attributes['versionCode', $androidNs] -or
+              $null -ne $manifestNode.Attributes['versionName', $androidNs]) {
+            throw 'AndroidManifest.xml must not hardcode android:versionCode or android:versionName; let ApplicationVersion/ApplicationDisplayVersion inject them.'
           }
 
   prepare:
@@ -178,6 +186,7 @@ jobs:
         with:
           ref: ${{ needs.prepare.outputs.source_commit }}
           fetch-depth: 0
+          fetch-tags: true
 
       - name: Decode keystore (if configured)
         shell: pwsh
@@ -202,7 +211,7 @@ jobs:
         with:
           dotnet-version: '10.0.x'
 
-      - name: Setup Java
+      - name: Setup Java5
         uses: actions/setup-java@v4
         with:
           distribution: temurin

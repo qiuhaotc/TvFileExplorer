@@ -1,4 +1,4 @@
-[CmdletBinding()]
+﻿[CmdletBinding()]
 param(
     [ValidateSet('', 'major', 'minor', 'patch')]
     [string]$BumpOverride = '',
@@ -43,15 +43,37 @@ function Invoke-Git
     $psi.StandardErrorEncoding = [System.Text.Encoding]::UTF8
 
     $allArgs = @('-c', 'core.quotepath=false') + $Arguments
-    foreach ($arg in $allArgs)
+    if ($PSVersionTable.PSVersion.Major -ge 6)
     {
-        $escaped = if ($arg -match '[\s"]') { '"' + ($arg -replace '"', '\"') + '"' } else { $arg }
-        $psi.Arguments = if ([string]::IsNullOrEmpty($psi.Arguments)) { $escaped } else { "$($psi.Arguments) $escaped" }
+        foreach ($arg in $allArgs)
+        {
+            $null = $psi.ArgumentList.Add($arg)
+        }
+    }
+    else
+    {
+        $quotedArgs = foreach ($arg in $allArgs)
+        {
+            if ([string]::IsNullOrEmpty($arg))
+            {
+                '""'
+            }
+            elseif ($arg -match '[\s"]')
+            {
+                '"' + ($arg -replace '(\\*)"', '$1$1\"' -replace '(\\+)$', '$1$1') + '"'
+            }
+            else
+            {
+                $arg
+            }
+        }
+        $psi.Arguments = $quotedArgs -join ' '
     }
 
     $proc = [System.Diagnostics.Process]::Start($psi)
+    $stderrTask = $proc.StandardError.ReadToEndAsync()
     $stdout = $proc.StandardOutput.ReadToEnd()
-    $stderr = $proc.StandardError.ReadToEnd()
+    $stderr = $stderrTask.GetAwaiter().GetResult()
     $proc.WaitForExit()
 
     if (-not $AllowFailure -and $proc.ExitCode -ne 0)
@@ -192,7 +214,8 @@ $tempReportPath = Join-Path ([System.IO.Path]::GetTempPath()) "tvfileexplorer-re
 try
 {
     [System.IO.File]::WriteAllText($tempReportPath, $reportMarkdown, $utf8NoBom)
-    $null = Invoke-Git -Arguments @('tag', '-a', $nextTag, '-F', $tempReportPath)
+    # 使用 --cleanup=verbatim 保留 Markdown 的 # / ## / ### 标题，防止 Git 将其当作注释删除
+    $null = Invoke-Git -Arguments @('tag', '-a', '--cleanup=verbatim', $nextTag, '-F', $tempReportPath)
 }
 finally
 {
