@@ -1276,6 +1276,7 @@ public class MainActivity : Activity
             options.Add(GetString(Resource.String.menu_new_folder));
             options.Add(GetString(Resource.String.menu_refresh));
             options.Add("🌐 网络共享");
+            options.Add("🔄 检查更新");
             options.Add("⚙️ 设置");
         }
 
@@ -1357,6 +1358,10 @@ public class MainActivity : Activity
         {
             var intent = new Android.Content.Intent(this, typeof(Views.NetworkShareActivity));
             StartActivityForResult(intent, NetworkShareRequestCode);
+        }
+        else if (action == "🔄 检查更新")
+        {
+            await AppUpdateDialogHelper.CheckAndPromptUpdateAsync(this);
         }
         else if (action == "⚙️ 设置")
         {

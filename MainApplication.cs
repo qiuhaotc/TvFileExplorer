@@ -43,6 +43,7 @@ public class MainApplication : Application
         services.AddSingleton<INetworkShareService, UnifiedNetworkShareService>();
         services.AddSingleton<NetworkShareStore>();
         services.AddSingleton<IApkInstallerService, AndroidApkInstaller>();
+        services.AddSingleton<IAppUpdateService, GitHubAppUpdateService>();
 
         Services = services.BuildServiceProvider();
     }

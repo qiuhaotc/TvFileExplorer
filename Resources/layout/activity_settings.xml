@@ -220,6 +220,7 @@
                 android:layout_width="match_parent"
                 android:focusable="false"
                 android:clickable="false"
+                android:descendantFocusability="afterDescendants"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
                 android:layout_marginBottom="16dp">
@@ -240,6 +241,17 @@
                     android:layout_height="wrap_content"
                     android:text="基于 .NET for Android 构建"
                     android:layout_marginTop="4dp" />
+
+                <Button
+                    android:id="@+id/btnCheckUpdate"
+                    style="@style/TvButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="@dimen/tv_button_height"
+                    android:layout_marginTop="14dp"
+                    android:minWidth="200dp"
+                    android:text="🔄 检查更新"
+                    android:focusable="true"
+                    android:focusableInTouchMode="true" />
             </LinearLayout>
         </LinearLayout>
     </ScrollView>
